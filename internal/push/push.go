@@ -1,6 +1,7 @@
 package push
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -144,7 +145,7 @@ func Queue(ctx context.Context, st *store.Store, cfg config.Config, userID, kind
 		req.Requester, req.Package = "", ""
 	}
 	for _, t := range targets {
-		body, err := json.Marshal(event{Handle: t.Handle, Type: kind, Server: cfg.Issuer(), Detail: settings.PushNotifications, Organization: clean(settings.OrganizationName, 80), Request: req, Pending: pending})
+		body, err := json.Marshal(event{Handle: t.Handle, Type: kind, Server: cfg.Issuer(), Detail: settings.PushNotifications, Organization: clean(cmp.Or(settings.OrganizationName, cfg.Organization), 80), Request: req, Pending: pending})
 		if err != nil {
 			return err
 		}
