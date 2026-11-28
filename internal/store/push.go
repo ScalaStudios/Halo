@@ -49,14 +49,17 @@ func (s *Store) PushSecret(ctx context.Context, registrationID string) (string, 
 }
 
 func (s *Store) QueuePush(ctx context.Context, registrationID, requestID, eventType string, body []byte) error {
-	if _, err := s.db.Exec(ctx, `delete from webhook_deliveries where push_registration_id = $1 and event_id = $2 and status = 'pending'`, registrationID, requestID); err != nil {
+	return s.Tx(ctx, func(tx *Store) error {
+		if _, err := tx.db.Exec(ctx, `delete from webhook_deliveries where push_registration_id = $1 and event_id = $2 and status = 'pending'`, registrationID, requestID); err != nil {
+			return err
+		}
+		_, err := tx.db.Exec(ctx, `insert into webhook_deliveries (id, push_registration_id, event_id, event_type, body) values ($1, $2, $3, $4, $5)`,
+			id.New("whd"), registrationID, requestID, eventType, string(body))
 		return err
-	}
-	_, err := s.db.Exec(ctx, `insert into webhook_deliveries (id, push_registration_id, event_id, event_type, body) values ($1, $2, $3, $4, $5)`,
-		id.New("whd"), registrationID, requestID, eventType, string(body))
-	return err
+	})
 }
 
 func (s *Store) ClaimPushDeliveries(ctx context.Context, now time.Time, lease time.Duration, limit int) ([]WebhookDelivery, error) {
-	return s.claimDeliveries(ctx, `push_registration_id is not null and created_at > $1::timestamptz - interval '10 minutes'`, now, lease, limit)
+	return s.claimDeliveries(ctx, `push_registration_id in (select p.id from push_registrations p join sessions s on s.id = p.session_id join users u on u.id = p.user_id
+		where s.revoked_at is null and s.expires_at > $1::timestamptz and u.status = 'active') and created_at > $1::timestamptz - interval '10 minutes'`, now, lease, limit)
 }

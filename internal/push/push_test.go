@@ -2,6 +2,7 @@ package push
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -263,5 +264,57 @@ func TestGoneHandleDeletesRegistration(t *testing.T) {
 	}
 	if !f.gone(target.ID) {
 		t.Fatal("410 from the gateway must delete the registration")
+	}
+}
+
+func TestSendTimeModeWins(t *testing.T) {
+	var bodies []map[string]any
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		bodies = append(bodies, body)
+		w.WriteHeader(http.StatusAccepted)
+	}))
+	defer gateway.Close()
+	f := newFixture(t, gateway.URL)
+	ctx := context.Background()
+	u, token := f.user("ada@example.com")
+	f.register(token, "phd_one")
+	cfg := config.Config{PublicURL: &url.URL{Scheme: "https", Host: "auth.example.com"}, PushGateway: gateway.URL}
+	mode := func(m string) {
+		settings, err := f.st.Settings(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		settings.PushNotifications = m
+		if err := f.st.SaveSettings(ctx, settings); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := Queue(ctx, f.st, cfg, u.ID, Waiting, Request{ID: "arq_1", Requester: "Riley", Package: "Prod"}, 1); err != nil {
+		t.Fatal(err)
+	}
+	mode("minimal")
+	if err := Deliver(ctx, f.st, gateway.URL, httpx.OutboundClient(true), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if len(bodies) != 1 || bodies[0]["detail"] != "minimal" {
+		t.Fatalf("minimal at send time: %v", bodies)
+	}
+	if req, _ := bodies[0]["request"].(map[string]any); req["requester"] != nil || req["package"] != nil || req["id"] != "arq_1" {
+		t.Fatalf("names must not leave in minimal mode: %v", req)
+	}
+
+	mode("full")
+	if err := Queue(ctx, f.st, cfg, u.ID, Waiting, Request{ID: "arq_2", Requester: "Riley", Package: "Prod"}, 2); err != nil {
+		t.Fatal(err)
+	}
+	mode("off")
+	if err := Deliver(ctx, f.st, gateway.URL, httpx.OutboundClient(true), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if len(bodies) != 1 {
+		t.Fatalf("nothing may be sent once push is off: %v", bodies)
 	}
 }

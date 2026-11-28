@@ -156,6 +156,10 @@ func Queue(ctx context.Context, st *store.Store, cfg config.Config, userID, kind
 
 func Deliver(ctx context.Context, st *store.Store, gateway string, client *http.Client, now time.Time) error {
 	due, err := st.ClaimPushDeliveries(ctx, now, time.Minute, 100)
+	if err != nil || len(due) == 0 {
+		return err
+	}
+	settings, err := st.CurrentSettings(ctx)
 	if err != nil {
 		return err
 	}
@@ -171,7 +175,7 @@ func Deliver(ctx context.Context, st *store.Store, gateway string, client *http.
 			slots <- struct{}{}
 			defer func() { <-slots }()
 			for _, d := range group {
-				delivered, err := attempt(ctx, st, gateway, client, d, now)
+				delivered, err := attempt(ctx, st, gateway, client, d, settings.PushNotifications, now)
 				if err != nil {
 					errs <- err
 				}
@@ -186,7 +190,22 @@ func Deliver(ctx context.Context, st *store.Store, gateway string, client *http.
 	return <-errs
 }
 
-func attempt(ctx context.Context, st *store.Store, gateway string, client *http.Client, d store.WebhookDelivery, now time.Time) (bool, error) {
+func attempt(ctx context.Context, st *store.Store, gateway string, client *http.Client, d store.WebhookDelivery, mode string, now time.Time) (bool, error) {
+	if mode == "off" {
+		return false, st.RecordWebhookAttempt(ctx, d.ID, "failed", nil, "push notifications are off", now, now)
+	}
+	if mode == "minimal" {
+		var e event
+		if err := json.Unmarshal([]byte(d.Body), &e); err != nil {
+			return false, err
+		}
+		e.Detail, e.Request.Requester, e.Request.Package = "minimal", "", ""
+		body, err := json.Marshal(e)
+		if err != nil {
+			return false, err
+		}
+		d.Body = string(body)
+	}
 	secret, err := st.PushSecret(ctx, d.PushID)
 	if errors.Is(err, store.ErrNotFound) {
 		return false, nil
