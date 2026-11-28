@@ -166,6 +166,7 @@ var sealedColumns = []struct{ table, key, column string }{
 	{"ldap_directories", "id", "password_sealed"},
 	{"ssf_streams", "id", "authorization_sealed"},
 	{"app_credentials", "id", "secret_sealed"},
+	{"push_registrations", "id", "secret_sealed"},
 	{"applications", "id", "ldap_secret_sealed"},
 	{"kerberos_source", "singleton", "keytab_sealed"},
 	{"remote_targets", "app_id", "credential_sealed"},

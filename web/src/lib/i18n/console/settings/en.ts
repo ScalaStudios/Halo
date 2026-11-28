@@ -452,6 +452,23 @@ export const en = {
     adminsNote: " Global administrators are emailed when an account is locked.",
     readOnly: "Only security and global administrators can change security emails.",
   },
+  pushNotifications: {
+    title: "Push notifications",
+    description:
+      "Tells approvers in the Halo app on their phone when an access request waits on them, and clears the notification once it is decided. The push gateway receives this server's address, the request ID, how long the access would last and how many requests wait, plus the requester's name and the package when notifications show names. It never receives the justification.",
+    modes: {
+      off: { label: "Off", hint: "Phones get no notifications from this server. Approvers still get the email." },
+      minimal: { label: "Without names", hint: "The notification says that a request is waiting, without who asked or for what, and has no approve or deny buttons." },
+      full: { label: "With names", hint: "The notification names the person and the access package, and approvers can approve or deny from it." },
+    },
+    detail: "What phones show",
+    saved: "Push notifications saved",
+    turnedOff: "Push notifications turned off",
+    save: "Save push notifications",
+    gateway: (address: string) => `Notifications go through the push gateway at ${address}.`,
+    noGateway: "HALO_PUSH_GATEWAY is empty, so this server sends no push notifications. Set it to https://push.scala.gg, or remove it to use that default.",
+    readOnly: "Only security and global administrators can change push notifications.",
+  },
   signUp: {
     title: "Sign-up",
     description:

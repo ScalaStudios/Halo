@@ -3,6 +3,7 @@ package oidc_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"slices"
@@ -122,8 +123,18 @@ func TestMobileClient(t *testing.T) {
 	if status := h.bearer("/api/v1/me", access, &me); status != http.StatusOK || me.ID != h.user.ID {
 		t.Fatalf("mobile token on /api/v1/me: %d %+v", status, me)
 	}
-	if i := slices.IndexFunc(sessions, func(s store.Session) bool { return s.Client == store.MobileClientID }); i < 0 || sessions[i].Method != "passkey" {
+	i := slices.IndexFunc(sessions, func(s store.Session) bool { return s.Client == store.MobileClientID })
+	if i < 0 || sessions[i].Method != "passkey" {
 		t.Fatalf("the mobile sign-in has its own session: %+v", sessions)
+	}
+	register, _ := http.NewRequest(http.MethodPost, h.srv.URL+"/api/v1/me/push", strings.NewReader(`{"handle":"phd_mobile","secret":"s3cret"}`))
+	register.Header.Set("Authorization", "Bearer "+access)
+	if res, err := http.DefaultClient.Do(register); err != nil || res.StatusCode != http.StatusNoContent {
+		t.Fatalf("mobile token on /api/v1/me/push: %v %v", err, res)
+	}
+	targets, err := h.st.PushTargets(ctx, h.user.ID)
+	if err != nil || len(targets) != 1 || targets[0].Handle != "phd_mobile" {
+		t.Fatalf("the registration belongs to the mobile session: %v %+v", err, targets)
 	}
 
 	form := url.Values{"grant_type": {"authorization_code"}, "code": {h.silent(session, nil).Query().Get("code")}, "redirect_uri": {callback}, "code_verifier": {pkceSecret}}
@@ -150,6 +161,9 @@ func TestMobileClient(t *testing.T) {
 	sessions, err = h.st.ListSessions(ctx, h.user.ID)
 	if err != nil || slices.ContainsFunc(sessions, func(s store.Session) bool { return s.Client == store.MobileClientID }) {
 		t.Fatalf("revoking ends the mobile session: %v %+v", err, sessions)
+	}
+	if _, err := h.st.PushSecret(ctx, targets[0].ID); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("revoking the mobile token removes its push registration: %v", err)
 	}
 }
 

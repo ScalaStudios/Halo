@@ -21,6 +21,7 @@ import (
 	"halo/internal/config"
 	"halo/internal/httpx"
 	halooidc "halo/internal/oidc"
+	"halo/internal/push"
 	"halo/internal/store"
 	"halo/internal/testdb"
 )
@@ -80,6 +81,11 @@ func newHarness(t *testing.T, policy access.Engine) *harness {
 	api, signIn := http.NewServeMux(), deps
 	signIn.Config.PublicURL = &url.URL{Scheme: "http", Host: "localhost"}
 	if err := auth.Register(api, signIn); err != nil {
+		t.Fatal(err)
+	}
+	withPush := deps
+	withPush.Config.PushGateway = "https://push.scala.gg"
+	if err := push.Register(api, withPush); err != nil {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()

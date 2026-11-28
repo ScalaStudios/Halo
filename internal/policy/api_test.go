@@ -637,3 +637,32 @@ func (o *outbox) Send(_ context.Context, m mail.Message) error {
 }
 
 func (o *outbox) Configured() bool { return true }
+
+func TestAuthMethodsReportPush(t *testing.T) {
+	st, h := server(t)
+	ctx := context.Background()
+	if body := decode[map[string]any](t, call(t, h, "", "GET", "/api/v1/auth/methods", nil)); body["push"] != nil {
+		t.Fatalf("push is left out without a gateway: %v", body)
+	}
+	public, _ := url.Parse("http://localhost:3200")
+	authn := &httpx.Auth{Store: st, Public: public, Dev: true}
+	mux := http.NewServeMux()
+	if err := policy.Register(mux, httpx.Deps{Config: config.Config{PublicURL: public, Dev: true, PushGateway: "https://push.scala.gg"}, Store: st, Auth: authn}); err != nil {
+		t.Fatal(err)
+	}
+	if body := decode[map[string]any](t, call(t, authn.Resolve(mux), "", "GET", "/api/v1/auth/methods", nil)); body["push"] != "full" {
+		t.Fatalf("push defaults to full: %v", body)
+	}
+	s, err := st.Settings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.PushNotifications = "minimal"
+	if err := st.SaveSettings(ctx, s); err != nil {
+		t.Fatal(err)
+	}
+	st.ForgetSettings()
+	if body := decode[map[string]any](t, call(t, authn.Resolve(mux), "", "GET", "/api/v1/auth/methods", nil)); body["push"] != "minimal" {
+		t.Fatalf("push follows the setting: %v", body)
+	}
+}

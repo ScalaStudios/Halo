@@ -59,6 +59,7 @@ export type Settings = {
   exportSchedule: "off" | "daily" | "weekly";
   exportKeep: number;
   featuresOff: FeatureId[];
+  pushNotifications: "off" | "minimal" | "full";
 };
 
 export type FeatureId = "saml" | "scim" | "provisioning" | "ssh" | "governance" | "webhooks" | "forward-auth" | "radius" | "ldap" | "kerberos" | "remote-access" | "log-streaming";
@@ -112,6 +113,7 @@ export type SettingsResponse = {
   customCssDisabled: boolean;
   botProtectionSecretSet: boolean;
   bucketConfigured: boolean;
+  pushGateway: string;
   identityProofingKeySet: boolean;
   identityProofingWebhookSecretSet: boolean;
 };

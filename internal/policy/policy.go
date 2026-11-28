@@ -32,12 +32,13 @@ type handlers struct {
 	st   *store.Store
 	eng  *engine
 	gate *approval.Gate
+	push bool
 }
 
 type handler func(http.ResponseWriter, *http.Request, store.User) error
 
 func Register(mux *http.ServeMux, d httpx.Deps) error {
-	h := &handlers{st: d.Store, eng: &engine{st: d.Store}, gate: approval.New(d)}
+	h := &handlers{st: d.Store, eng: &engine{st: d.Store}, gate: approval.New(d), push: d.Config.PushGateway != ""}
 	route := func(pattern string, roles []string, fn handler) {
 		mux.Handle(pattern, httpx.Handle(func(w http.ResponseWriter, r *http.Request) error {
 			actor, err := httpx.RequireRole(r, roles...)
@@ -654,7 +655,11 @@ func (h *handlers) enabledMethods(w http.ResponseWriter, r *http.Request) error 
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
-	return httpx.JSON(w, http.StatusOK, map[string]any{"methods": enabled, "emailSignIn": org.EmailSignIn, "challenge": challenge, "signUp": org.SignUp != "off", "mobileSignIn": err == nil && mobile.Status == "active" && mobile.Protocol == "oidc" && mobile.Type == "native"})
+	body := map[string]any{"methods": enabled, "emailSignIn": org.EmailSignIn, "challenge": challenge, "signUp": org.SignUp != "off", "mobileSignIn": err == nil && mobile.Status == "active" && mobile.Protocol == "oidc" && mobile.Type == "native"}
+	if h.push {
+		body["push"] = org.PushNotifications
+	}
+	return httpx.JSON(w, http.StatusOK, body)
 }
 
 func (h *handlers) listMethods(w http.ResponseWriter, r *http.Request, _ store.User) error {

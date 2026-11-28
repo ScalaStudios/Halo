@@ -80,6 +80,11 @@ func TestRotateSecretKey(t *testing.T) {
 	session, err := st.CreateRemoteSession(ctx, store.RemoteSession{AppID: &host.ID, AppName: host.Name, UserID: &u.ID, Email: u.Email, SessionID: "ses_x", OutpostID: &office.ID, Protocol: "ssh", Address: "db1.internal:22", Username: "deploy", LimitSeconds: 3600})
 	must(err)
 	must(st.EndRemoteSession(ctx, session.ID, "The shell on the host exited.", 1, 2, []byte("recording")))
+	phone, _, err := st.CreateSession(ctx, store.NewSession{UserID: u.ID, Method: "passkey"})
+	must(err)
+	must(st.SavePushRegistration(ctx, u.ID, phone.ID, "phd_ada", "push-secret"))
+	pushTargets, err := st.PushTargets(ctx, u.ID)
+	must(err)
 
 	key := make([]byte, 32)
 	_, _ = rand.Read(key)
@@ -87,7 +92,7 @@ func TestRotateSecretKey(t *testing.T) {
 	must(err)
 	rotation, err := st.RotateSecretKey(ctx, next)
 	must(err)
-	if len(rotation.Resealed) != 27 || slices.ContainsFunc(rotation.Resealed, func(c store.ResealedColumn) bool { return c.Rows != 1 }) {
+	if len(rotation.Resealed) != 28 || slices.ContainsFunc(rotation.Resealed, func(c store.ResealedColumn) bool { return c.Rows != 1 }) {
 		t.Fatalf("resealed: %+v", rotation.Resealed)
 	}
 	if !slices.Equal(rotation.RecoveryCodeUsers, []string{"ada@example.com"}) {
@@ -150,6 +155,9 @@ func TestRotateSecretKey(t *testing.T) {
 		if plain, err := rotated.Sealer.Open(sealed); err != nil || string(plain) != want {
 			t.Fatalf("open %s with the new key: %q %v", want, plain, err)
 		}
+	}
+	if plain, err := rotated.PushSecret(ctx, pushTargets[0].ID); err != nil || plain != "push-secret" {
+		t.Fatalf("push secret with the new key: %q %v", plain, err)
 	}
 	if _, err := rotated.Sealer.Open(webhook.Sealed); err != nil {
 		t.Fatalf("webhook secret: %v", err)

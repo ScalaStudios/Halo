@@ -97,6 +97,8 @@ type Settings struct {
 
 	FeaturesOff []string `json:"featuresOff"`
 
+	PushNotifications string `json:"pushNotifications"`
+
 	EmailTemplates map[string]EmailTemplate `json:"emailTemplates,omitempty"`
 }
 
@@ -153,6 +155,7 @@ var DefaultSettings = Settings{
 	ExportSchedule:       "off",
 	ExportKeep:           7,
 	FeaturesOff:          []string{},
+	PushNotifications:    "full",
 
 	IdentityProofingGroupIDs: []string{},
 }

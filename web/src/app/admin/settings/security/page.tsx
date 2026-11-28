@@ -3,6 +3,7 @@ import {
   ClientRegistrationForm,
   IdentityProofingForm,
   ImpersonationForm,
+  PushNotificationsForm,
   SecurityEmailsForm,
   SecurityForm,
   SessionLimitForm,
@@ -23,7 +24,7 @@ export async function generateMetadata() {
 }
 
 export default async function SecurityDefaultsPage() {
-  const [{ settings, issuer, botProtectionSecretSet, identityProofingKeySet, identityProofingWebhookSecretSet }, me, keys, groups, domains, templates, locale] = await Promise.all([
+  const [{ settings, issuer, botProtectionSecretSet, identityProofingKeySet, identityProofingWebhookSecretSet, pushGateway }, me, keys, groups, domains, templates, locale] = await Promise.all([
     apiGet<SettingsResponse>("/settings"),
     apiGet<User>("/me"),
     apiGet<Keys>("/signing-keys"),
@@ -42,6 +43,7 @@ export default async function SecurityDefaultsPage() {
       <SessionLimitForm settings={settings} groups={groups} canEdit={hasRole(me, "security_admin")} />
       <SecurityEmailsForm settings={settings} templates={templates} canEdit={hasRole(me, "security_admin")} />
       <ImpersonationForm settings={settings} groups={groups} canEdit={hasRole(me)} />
+      <PushNotificationsForm settings={settings} gateway={pushGateway} canEdit={hasRole(me, "security_admin")} />
       <ClientRegistrationForm settings={settings} issuer={issuer} canEdit={hasRole(me, "security_admin")} />
       <SignUpForm settings={settings} groups={groups} domains={domains} canEdit={hasRole(me, "security_admin")} />
       <IdentityProofingForm
