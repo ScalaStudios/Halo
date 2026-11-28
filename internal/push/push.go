@@ -159,10 +159,6 @@ func Deliver(ctx context.Context, st *store.Store, gateway string, client *http.
 	if err != nil || len(due) == 0 {
 		return err
 	}
-	settings, err := st.CurrentSettings(ctx)
-	if err != nil {
-		return err
-	}
 	groups := map[string][]store.WebhookDelivery{}
 	for _, d := range due {
 		groups[d.PushID] = append(groups[d.PushID], d)
@@ -175,7 +171,7 @@ func Deliver(ctx context.Context, st *store.Store, gateway string, client *http.
 			slots <- struct{}{}
 			defer func() { <-slots }()
 			for _, d := range group {
-				delivered, err := attempt(ctx, st, gateway, client, d, settings.PushNotifications, now)
+				delivered, err := attempt(ctx, st, gateway, client, d, now)
 				if err != nil {
 					errs <- err
 				}
@@ -190,7 +186,12 @@ func Deliver(ctx context.Context, st *store.Store, gateway string, client *http.
 	return <-errs
 }
 
-func attempt(ctx context.Context, st *store.Store, gateway string, client *http.Client, d store.WebhookDelivery, mode string, now time.Time) (bool, error) {
+func attempt(ctx context.Context, st *store.Store, gateway string, client *http.Client, d store.WebhookDelivery, now time.Time) (bool, error) {
+	settings, err := st.CurrentSettings(ctx)
+	if err != nil {
+		return false, err
+	}
+	mode := settings.PushNotifications
 	if mode == "off" {
 		return false, st.RecordWebhookAttempt(ctx, d.ID, "failed", nil, "push notifications are off", now, now)
 	}
