@@ -176,6 +176,7 @@ const (
 	deviceKey
 	apiKeyKey
 	routeKey
+	bearerKey
 )
 
 const (
@@ -185,7 +186,7 @@ const (
 
 type KeyResolver func(ctx context.Context, token string) (store.User, store.ResolvedKey, error)
 
-type AccessTokenResolver func(ctx context.Context, token string) (store.User, error)
+type AccessTokenResolver func(ctx context.Context, token string) (store.User, store.OIDCToken, error)
 
 type Auth struct {
 	Store        *store.Store
@@ -228,8 +229,8 @@ func (a *Auth) Resolve(next http.Handler) http.Handler {
 		}
 		if _, signedIn := CurrentUser(r); !signedIn && a.AccessTokens != nil && (strings.HasPrefix(r.URL.Path, "/api/v1/me/") || r.Method == http.MethodGet && r.URL.Path == "/api/v1/me") {
 			if token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok && token != "" && !strings.HasPrefix(token, "hlk_") {
-				if user, err := a.AccessTokens(r.Context(), token); err == nil && user.Status == "active" {
-					r = r.WithContext(context.WithValue(r.Context(), userKey, user))
+				if user, t, err := a.AccessTokens(r.Context(), token); err == nil && user.Status == "active" {
+					r = r.WithContext(context.WithValue(context.WithValue(r.Context(), userKey, user), bearerKey, t))
 				}
 			}
 		}
@@ -422,6 +423,11 @@ func WithUser(ctx context.Context, u store.User) context.Context {
 func CurrentSession(r *http.Request) (store.Session, bool) {
 	s, ok := r.Context().Value(sessionKey).(store.Session)
 	return s, ok
+}
+
+func BearerToken(r *http.Request) (store.OIDCToken, bool) {
+	t, ok := r.Context().Value(bearerKey).(store.OIDCToken)
+	return t, ok
 }
 
 func RequireUser(r *http.Request) (store.User, store.Session, error) {

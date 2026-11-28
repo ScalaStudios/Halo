@@ -95,6 +95,7 @@ var fields = []struct {
 	{"exportSchedule", "scheduled exports", true},
 	{"exportKeep", "number of scheduled exports kept", true},
 	{"featuresOff", "features turned off", true},
+	{"pushNotifications", "push notifications", false},
 }
 
 type handler struct {
@@ -204,7 +205,7 @@ func (h *handler) respond(w http.ResponseWriter, r *http.Request) error {
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
-	return httpx.JSON(w, http.StatusOK, map[string]any{"settings": s, "defaultOrganizationName": h.cfg.Organization, "issuer": h.cfg.Issuer(), "customCssDisabled": h.cfg.NoCustomCSS, "botProtectionSecretSet": botSecretSet, "bucketConfigured": h.cfg.S3.Configured(),
+	return httpx.JSON(w, http.StatusOK, map[string]any{"settings": s, "defaultOrganizationName": h.cfg.Organization, "issuer": h.cfg.Issuer(), "customCssDisabled": h.cfg.NoCustomCSS, "botProtectionSecretSet": botSecretSet, "bucketConfigured": h.cfg.S3.Configured(), "pushGateway": h.cfg.PushGateway,
 		"identityProofingKeySet": proofingKey != "", "identityProofingWebhookSecretSet": proofingHook != ""})
 }
 
@@ -663,6 +664,8 @@ func validate(s store.Settings) error {
 		return httpx.Invalid("Add at most 20 automatic risk responses.")
 	case !slices.Contains([]string{"off", "daily", "weekly"}, s.ExportSchedule):
 		return httpx.Invalid(`Set scheduled exports to "off", "daily" or "weekly".`)
+	case !slices.Contains([]string{"off", "minimal", "full"}, s.PushNotifications):
+		return httpx.Invalid(`Set push notifications to "off", "minimal" or "full".`)
 	case !between(s.ExportKeep, 1, 365):
 		return httpx.Invalid("Keep between 1 and 365 scheduled exports.")
 	case slices.ContainsFunc(s.FeaturesOff, func(id string) bool { return !features.Known(id) }):

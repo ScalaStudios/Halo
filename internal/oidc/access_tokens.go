@@ -16,15 +16,16 @@ var errAccessToken = errors.New("the access token is not a valid, active Halo CL
 
 func AccessTokenResolver(st *store.Store) httpx.AccessTokenResolver {
 	s := &storage{st: st}
-	return func(ctx context.Context, token string) (store.User, error) {
+	return func(ctx context.Context, token string) (store.User, store.OIDCToken, error) {
 		t, subject, err := s.accessTokenRow(ctx, token)
 		if err != nil {
-			return store.User{}, err
+			return store.User{}, t, err
 		}
 		if !store.BuiltInClient(t.ClientID) || t.UserID == nil || *t.UserID != subject {
-			return store.User{}, errAccessToken
+			return store.User{}, t, errAccessToken
 		}
-		return st.GetUser(ctx, subject)
+		u, err := st.GetUser(ctx, subject)
+		return u, t, err
 	}
 }
 

@@ -83,6 +83,7 @@ type WebhookDelivery struct {
 	EndpointID     string     `json:"endpointId,omitempty"`
 	RuleID         string     `json:"ruleId,omitempty"`
 	AppID          string     `json:"appId,omitempty"`
+	PushID         string     `json:"-"`
 	EventID        string     `json:"eventId"`
 	EventType      string     `json:"eventType"`
 	Body           string     `json:"body"`
@@ -95,7 +96,7 @@ type WebhookDelivery struct {
 	CreatedAt      time.Time  `json:"createdAt"`
 }
 
-const deliveryColumns = `id, coalesce(endpoint_id, ''), coalesce(rule_id, ''), coalesce(app_id, ''), event_id, event_type, body, status, attempts, next_attempt_at, last_attempt_at, response_status, error, created_at`
+const deliveryColumns = `id, coalesce(endpoint_id, ''), coalesce(rule_id, ''), coalesce(app_id, ''), coalesce(push_registration_id, ''), event_id, event_type, body, status, attempts, next_attempt_at, last_attempt_at, response_status, error, created_at`
 
 func (s *Store) ListWebhookDeliveries(ctx context.Context, webhookID string, limit int) ([]WebhookDelivery, error) {
 	rows, err := s.db.Query(ctx, `select `+deliveryColumns+` from webhook_deliveries where endpoint_id = $1 or rule_id = $1 or app_id = $1 and event_type = 'backchannel_logout' order by created_at desc, id desc limit $2`, webhookID, limit)

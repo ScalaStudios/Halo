@@ -12,6 +12,7 @@ import (
 
 	"halo/internal/httpx"
 	"halo/internal/mail"
+	"halo/internal/push"
 	"halo/internal/store"
 )
 
@@ -164,6 +165,10 @@ func (h *handler) myApprovals(w http.ResponseWriter, r *http.Request, u store.Us
 	if err != nil {
 		return err
 	}
+	return httpx.JSON(w, http.StatusOK, approvable(u, list))
+}
+
+func approvable(u store.User, list []store.AccessRequest) []store.AccessRequest {
 	mine := []store.AccessRequest{}
 	for _, req := range list {
 		if decisionError(u, req) == nil {
@@ -171,7 +176,7 @@ func (h *handler) myApprovals(w http.ResponseWriter, r *http.Request, u store.Us
 			mine = append(mine, req)
 		}
 	}
-	return httpx.JSON(w, http.StatusOK, mine)
+	return mine
 }
 
 func (h *handler) myReports(w http.ResponseWriter, r *http.Request, u store.User) error {
@@ -294,6 +299,7 @@ func (h *handler) cancelRequest(w http.ResponseWriter, r *http.Request, u store.
 	if req.Status != "pending" {
 		return conflict("This request was already " + req.Status + ", so it can't be cancelled.")
 	}
+	approvers := h.approverIDs(r.Context(), req.ID)
 	err = h.st.Tx(r.Context(), func(tx *store.Store) error {
 		if err := tx.CancelAccessRequest(r.Context(), req.ID, u.ID, time.Now()); errors.Is(err, store.ErrConflict) {
 			return conflict("This request was decided a moment ago. Refresh the page to see the decision.")
@@ -305,6 +311,7 @@ func (h *handler) cancelRequest(w http.ResponseWriter, r *http.Request, u store.
 	if err != nil {
 		return err
 	}
+	h.push(r.Context(), push.Resolved, req, approvers)
 	updated, err := h.st.GetAccessRequest(r.Context(), req.ID)
 	if err != nil {
 		return err
@@ -344,6 +351,7 @@ func (h *handler) decide(w http.ResponseWriter, r *http.Request, actor store.Use
 	if req.Stages > 1 {
 		stage = fmt.Sprintf(" at stage %d of %d", req.Stage, req.Stages)
 	}
+	approvers := h.approverIDs(r.Context(), req.ID)
 	var updated store.AccessRequest
 	err = h.st.Tx(r.Context(), func(tx *store.Store) error {
 		var err error
@@ -382,9 +390,12 @@ func (h *handler) decide(w http.ResponseWriter, r *http.Request, actor store.Use
 	}
 	if updated.Status == "pending" {
 		h.notifyApprovers(r.Context(), updated, false)
+		next := h.approverIDs(r.Context(), updated.ID)
+		approvers = slices.DeleteFunc(approvers, func(id string) bool { return slices.Contains(next, id) })
 	} else {
 		h.notifyRequester(r.Context(), updated)
 	}
+	h.push(r.Context(), push.Resolved, updated, approvers)
 	return httpx.JSON(w, http.StatusOK, updated)
 }
 
@@ -433,6 +444,55 @@ func (h *handler) notifyApprovers(ctx context.Context, req store.AccessRequest, 
 		}
 		h.send(ctx, mail.AccessRequested(c.Email, req.Requester.Name, req.Requester.Email, requestedBy, req.Package.Name, req.DurationDays, req.Extends != nil, req.Justification, answersText(req.Answers), link))
 	}
+	ids := make([]string, len(contacts))
+	for i, c := range contacts {
+		ids[i] = c.ID
+	}
+	h.push(ctx, push.Waiting, req, ids)
+}
+
+func (h *handler) approverIDs(ctx context.Context, requestID string) []string {
+	if h.cfg.PushGateway == "" {
+		return nil
+	}
+	contacts, err := h.st.AccessApproverContacts(ctx, requestID, false)
+	if err != nil {
+		slog.WarnContext(ctx, "could not look up approvers to notify", "request", requestID, "error", err)
+	}
+	ids := make([]string, len(contacts))
+	for i, c := range contacts {
+		ids[i] = c.ID
+	}
+	return ids
+}
+
+func (h *handler) push(ctx context.Context, kind string, req store.AccessRequest, userIDs []string) {
+	if h.cfg.PushGateway == "" || len(userIDs) == 0 {
+		return
+	}
+	if settings, err := h.st.Settings(ctx); err != nil || settings.PushNotifications == "off" {
+		return
+	}
+	var pending []store.AccessRequest
+	for _, userID := range unique(userIDs) {
+		targets, err := h.st.PushTargets(ctx, userID)
+		if err == nil && len(targets) == 0 {
+			continue
+		}
+		if err == nil && pending == nil {
+			pending, err = h.st.ListAccessRequests(ctx, store.AccessRequestFilter{Statuses: []string{"pending"}})
+		}
+		var u store.User
+		if err == nil {
+			u, err = h.st.GetUser(ctx, userID)
+		}
+		if err == nil {
+			err = push.Queue(ctx, h.st, h.cfg, u.ID, kind, push.Request{ID: req.ID, Requester: req.Requester.Name, Package: req.Package.Name, DurationDays: req.DurationDays}, len(approvable(u, pending)))
+		}
+		if err != nil {
+			slog.WarnContext(ctx, "push notification not queued", "request", req.ID, "user", userID, "type", kind, "error", err)
+		}
+	}
 }
 
 func (h *handler) notifyRequester(ctx context.Context, req store.AccessRequest) {
@@ -456,6 +516,7 @@ func (h *handler) timeOutRequests(ctx context.Context, now time.Time) error {
 	var errs []error
 	for _, t := range due {
 		var updated store.AccessRequest
+		approvers := h.approverIDs(ctx, t.RequestID)
 		err := h.st.Tx(ctx, func(tx *store.Store) error {
 			req, err := tx.GetAccessRequest(ctx, t.RequestID)
 			if err != nil {
@@ -485,6 +546,7 @@ func (h *handler) timeOutRequests(ctx context.Context, now time.Time) error {
 			h.notifyApprovers(ctx, updated, true)
 		} else {
 			h.notifyRequester(ctx, updated)
+			h.push(ctx, push.Resolved, updated, approvers)
 		}
 	}
 	return errors.Join(errs...)

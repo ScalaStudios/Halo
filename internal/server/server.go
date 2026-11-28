@@ -30,6 +30,7 @@ import (
 	"halo/internal/policy"
 	"halo/internal/proofing"
 	"halo/internal/provisioning"
+	"halo/internal/push"
 	"halo/internal/radius"
 	"halo/internal/remote"
 	"halo/internal/saml"
@@ -171,7 +172,7 @@ func New(cfg config.Config, st *store.Store) (*App, error) {
 	})
 
 	apiMux := http.NewServeMux()
-	for _, register := range []func(*http.ServeMux, httpx.Deps) error{auth.Register, api.Register, authz.Register, governance.Register, policy.Register, compliance.Register, proofing.Register, apikeys.Register, provisioning.Register, ldapsync.Register, settings.Register, webhooks.Register, logexport.Register, oidc.Register, sshca.Register, remote.Register, avatars.Register, approval.Register, features.Register} {
+	for _, register := range []func(*http.ServeMux, httpx.Deps) error{auth.Register, api.Register, authz.Register, governance.Register, policy.Register, compliance.Register, proofing.Register, apikeys.Register, provisioning.Register, ldapsync.Register, settings.Register, webhooks.Register, logexport.Register, oidc.Register, sshca.Register, remote.Register, avatars.Register, approval.Register, features.Register, push.Register} {
 		if err := register(apiMux, deps); err != nil {
 			return nil, err
 		}

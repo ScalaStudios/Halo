@@ -1,6 +1,7 @@
 package config
 
 import (
+	"os"
 	"strings"
 	"testing"
 )
@@ -58,6 +59,29 @@ func TestKeyManagerSettings(t *testing.T) {
 		}
 		if c.env["HALO_VAULT_WRAPPING_KEY"] != "" && err == nil && (cfg.WrappedKey != "vault:v1:c2VhbGVk" || cfg.SecretKey != nil) {
 			t.Fatalf("a wrapped key is unwrapped at startup, not decoded: %+v", cfg)
+		}
+	}
+}
+
+func TestPushGateway(t *testing.T) {
+	t.Setenv("HALO_DATABASE_URL", "postgres://halo@localhost/halo")
+	t.Setenv("HALO_PUBLIC_URL", "https://auth.example.com")
+	t.Setenv("HALO_SECRET_KEY", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+	t.Setenv("HALO_DEV", "")
+	t.Setenv("HALO_PUSH_GATEWAY", "")
+	os.Unsetenv("HALO_PUSH_GATEWAY")
+	if cfg, err := Load(); err != nil || cfg.PushGateway != "https://push.scala.gg" {
+		t.Fatalf("unset: %q %v", cfg.PushGateway, err)
+	}
+	for value, want := range map[string]string{"": "", "https://push.example.com/": "https://push.example.com", "http://push.example.com": "error", "https://push.example.com/v1": "error"} {
+		t.Setenv("HALO_PUSH_GATEWAY", value)
+		cfg, err := Load()
+		if want == "error" {
+			if err == nil || !strings.Contains(err.Error(), "HALO_PUSH_GATEWAY must be an https address") {
+				t.Errorf("%q: %v", value, err)
+			}
+		} else if err != nil || cfg.PushGateway != want {
+			t.Errorf("%q: %q %v", value, cfg.PushGateway, err)
 		}
 	}
 }

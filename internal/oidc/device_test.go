@@ -23,6 +23,7 @@ import (
 	"halo/internal/httpx"
 	"halo/internal/metrics"
 	halooidc "halo/internal/oidc"
+	"halo/internal/push"
 	"halo/internal/secret"
 	"halo/internal/store"
 	"halo/internal/testdb"
@@ -62,6 +63,9 @@ func newInfra(t *testing.T, policy access.Engine) *infra {
 	h.must(err)
 	api := http.NewServeMux()
 	h.must(halooidc.Register(api, deps))
+	withPush := deps
+	withPush.Config.PushGateway = "https://push.scala.gg"
+	h.must(push.Register(api, withPush))
 	api.Handle("GET /api/v1/me/probe", httpx.Handle(func(w http.ResponseWriter, r *http.Request) error {
 		u, _, err := httpx.RequireUser(r)
 		if err != nil {
@@ -184,8 +188,11 @@ func TestDeviceFlow(t *testing.T) {
 	if r := h.send(http.MethodGet, "/api/v1/me/probe", nil, bearerToken(access)); r.status != http.StatusOK || r.body["id"] != h.user.ID {
 		t.Fatalf("CLI token on /api/v1/me: %d %v", r.status, r.body)
 	}
+	if r := h.send(http.MethodPost, "/api/v1/me/push", map[string]string{"handle": "phd_cli", "secret": "s3cret"}, bearerToken(access)); r.status != http.StatusForbidden || r.body["error"].(map[string]any)["code"] != "ERR_MOBILE_ONLY" {
+		t.Fatalf("CLI token on /api/v1/me/push: %d %v", r.status, r.body)
+	}
 	resolve := halooidc.AccessTokenResolver(h.st)
-	if _, err := resolve(ctx, access[:len(access)-4]+"AAAA"); err == nil {
+	if _, _, err := resolve(ctx, access[:len(access)-4]+"AAAA"); err == nil {
 		t.Fatal("a token with a broken signature must be refused")
 	}
 

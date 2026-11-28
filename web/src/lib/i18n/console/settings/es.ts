@@ -468,6 +468,23 @@ export const es: typeof en = {
     adminsNote: " Los administradores globales reciben un correo cuando se bloquea una cuenta.",
     readOnly: "Solo los administradores de seguridad y los globales pueden cambiar los correos de seguridad.",
   },
+  pushNotifications: {
+    title: "Notificaciones push",
+    description:
+      "Avisa a los aprobadores en la app de Halo de su teléfono cuando una solicitud de acceso espera su decisión, y retira el aviso cuando se decide. La pasarela push recibe la dirección de este servidor, el ID de la solicitud, cuánto duraría el acceso y cuántas solicitudes esperan, además del nombre de quien la pide y del paquete cuando las notificaciones muestran nombres. Nunca recibe la justificación.",
+    modes: {
+      off: { label: "Desactivadas", hint: "Los teléfonos no reciben notificaciones de este servidor. Los aprobadores siguen recibiendo el correo." },
+      minimal: { label: "Sin nombres", hint: "La notificación dice que hay una solicitud pendiente, sin quién la pidió ni para qué, y no tiene botones para aprobar o denegar." },
+      full: { label: "Con nombres", hint: "La notificación muestra el nombre de la persona y el paquete de acceso, y los aprobadores pueden aprobar o denegar desde ella." },
+    },
+    detail: "Qué muestran los teléfonos",
+    saved: "Notificaciones push guardadas",
+    turnedOff: "Notificaciones push desactivadas",
+    save: "Guardar notificaciones push",
+    gateway: (address: string) => `Las notificaciones pasan por la pasarela push en ${address}.`,
+    noGateway: "HALO_PUSH_GATEWAY está vacío, así que este servidor no envía notificaciones push. Defínelo como https://push.scala.gg, o quítalo para usar ese valor predeterminado.",
+    readOnly: "Solo los administradores de seguridad y los administradores globales pueden cambiar las notificaciones push.",
+  },
   signUp: {
     title: "Registro",
     description:

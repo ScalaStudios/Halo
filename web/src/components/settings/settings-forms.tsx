@@ -837,6 +837,54 @@ export function SecurityEmailsForm({ settings, templates, canEdit }: { settings:
   );
 }
 
+const PUSH_MODES: Settings["pushNotifications"][] = ["full", "minimal", "off"];
+
+export function PushNotificationsForm({ settings, gateway, canEdit }: { settings: Settings; gateway: string; canEdit: boolean }) {
+  const { saving, failure, save } = useSaveSettings();
+  const [mode, setMode] = useState(settings.pushNotifications);
+  const { pushNotifications: t, common } = useMessages(settingsMessages);
+  const editable = canEdit && gateway !== "";
+
+  return (
+    <Card>
+      <CardHeader title={t.title} description={t.description} />
+      <CardBody>
+        <form
+          noValidate
+          className="flex max-w-xl flex-col gap-6"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save({ pushNotifications: mode }, mode === "off" ? t.turnedOff : t.saved, common.everyServer);
+          }}
+        >
+          <Field label={t.detail} hint={t.modes[mode].hint}>
+            {(props) => (
+              <Select {...props} disabled={!editable} value={mode} onChange={(event) => setMode(event.target.value as Settings["pushNotifications"])}>
+                {PUSH_MODES.map((value) => (
+                  <option key={value} value={value}>
+                    {t.modes[value].label}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <ReadOnlyNote>{gateway ? t.gateway(gateway) : t.noGateway}</ReadOnlyNote>
+          {editable ? (
+            <div className="flex flex-wrap items-center gap-4">
+              <Button type="submit" variant="primary" loading={saving} disabled={mode === settings.pushNotifications}>
+                {t.save}
+              </Button>
+              <ActionError message={failure} />
+            </div>
+          ) : canEdit ? null : (
+            <ReadOnlyNote>{t.readOnly}</ReadOnlyNote>
+          )}
+        </form>
+      </CardBody>
+    </Card>
+  );
+}
+
 const SIGN_UP: Settings["signUp"][] = ["off", "open", "approval"];
 
 export function SignUpForm({ settings, groups, domains, canEdit }: { settings: Settings; groups: Group[]; domains: Domain[]; canEdit: boolean }) {

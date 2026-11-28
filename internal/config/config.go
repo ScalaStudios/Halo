@@ -33,6 +33,7 @@ type Config struct {
 	Dev            bool
 	NoCustomCSS    bool
 	OutboundAllow  []netip.Prefix
+	PushGateway    string
 }
 
 type SMTP struct {
@@ -203,6 +204,15 @@ func Load() (Config, error) {
 	}
 
 	cfg.CertHeader = strings.TrimSpace(os.Getenv("HALO_CLIENT_CERT_HEADER"))
+
+	gateway, set := os.LookupEnv("HALO_PUSH_GATEWAY")
+	if !set {
+		gateway = "https://push.scala.gg"
+	}
+	cfg.PushGateway = strings.TrimRight(strings.TrimSpace(gateway), "/")
+	if u, err := url.Parse(cfg.PushGateway); cfg.PushGateway != "" && (err != nil || u.Host == "" || u.Path != "" || u.Scheme != "https" && !(cfg.Dev && u.Scheme == "http")) {
+		problems = append(problems, "HALO_PUSH_GATEWAY must be an https address without a path, such as https://push.scala.gg, or empty to turn push notifications off")
+	}
 
 	cfg.KMS, problems = loadKMS(cfg.Dev, problems)
 	if cfg.KMS.WrappingKey != "" {

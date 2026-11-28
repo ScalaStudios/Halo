@@ -462,6 +462,7 @@ func (s *Store) ExpiredAccessGrants(ctx context.Context, now time.Time) ([]strin
 }
 
 type ApproverContact struct {
+	ID    string
 	Email string
 	Admin bool
 }
@@ -478,13 +479,13 @@ func (s *Store) AccessApproverContacts(ctx context.Context, requestID string, fa
 		), recipients as (
 			select id, email from approvers `+admins+`
 		)
-		select email, exists (select 1 from user_roles ur where ur.user_id = recipients.id and ur.scope is null) from recipients order by email`, requestID)
+		select id, email, exists (select 1 from user_roles ur where ur.user_id = recipients.id and ur.scope is null) from recipients order by email`, requestID)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (ApproverContact, error) {
 		var c ApproverContact
-		return c, row.Scan(&c.Email, &c.Admin)
+		return c, row.Scan(&c.ID, &c.Email, &c.Admin)
 	})
 }
 

@@ -699,6 +699,7 @@ paths:
                 properties:
                   signUp: {type: boolean, description: 'Whether people can create an account at `/auth/sign-up`.'}
                   mobileSignIn: {type: boolean, description: 'Whether the built-in Halo Mobile application is enabled, so the Halo apps for iOS and Android can sign in with client ID `halo-mobile`. Servers before 0.8.0 leave it out.'}
+                  push: {type: string, enum: ['off', minimal, full], description: 'The `pushNotifications` setting, so the Halo apps know whether to register for push notifications. Left out when `HALO_PUSH_GATEWAY` is empty, which reads as `off`.'}
                   methods:
                     type: array
                     items: {$ref: '#/components/schemas/MethodKind'}
@@ -2659,6 +2660,57 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /me/push:
+    post:
+      tags: [Account]
+      operationId: registerPush
+      summary: Register this phone for push notifications
+      description: 'For a Halo Mobile access token only. Binds the `handle` and `secret` that the push gateway returned to the phone to the access token''s session, so ending that session or signing out removes them. Registering the same handle again replaces its secret. Halo stores the secret encrypted, sends events to `HALO_PUSH_GATEWAY` with it, and deletes the registration when the gateway answers `410`. While `pushNotifications` is `off`, the registration is kept but nothing is sent.'
+      security:
+        - cliAccessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [handle, secret]
+              properties:
+                handle: {type: string, maxLength: 64, description: 'The device handle from the push gateway, such as `phd_...`.'}
+                secret: {type: string, maxLength: 128, description: The device secret from the push gateway.}
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '400': {$ref: '#/components/responses/BadJSON'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`ERR_MOBILE_ONLY`: the call did not use a Halo Mobile access token, such as a browser session or a Halo CLI token.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`ERR_PUSH_OFF`: `HALO_PUSH_GATEWAY` is empty, so this server sends no push notifications.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /me/push/{handle}:
+    parameters:
+      - {name: handle, in: path, required: true, schema: {type: string}}
+    delete:
+      tags: [Account]
+      operationId: unregisterPush
+      summary: Stop push notifications to this phone
+      description: For a Halo Mobile access token only. Removes the handle from the token's session. Answers `204` when there was nothing to remove. Halo doesn't remove the device from the push gateway, because other servers can share the handle.
+      security:
+        - cliAccessToken: []
+      responses:
+        '204': {$ref: '#/components/responses/NoContent'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`ERR_MOBILE_ONLY`: the call did not use a Halo Mobile access token.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
   /me/role-activations:
     post:
       tags: [Account, Users]
@@ -9070,6 +9122,7 @@ components:
               identityProofingKeySet: {type: boolean, description: An `identityProofingApiKey` is stored.}
               identityProofingWebhookSecretSet: {type: boolean, description: An `identityProofingWebhookSecret` is stored.}
               bucketConfigured: {type: boolean, description: '`HALO_S3_ENDPOINT` and the related variables are set, so `exportSchedule` can be turned on.'}
+              pushGateway: {type: string, description: 'The `HALO_PUSH_GATEWAY` address, `https://push.scala.gg` by default. Empty when push notifications are turned off for the server.'}
     ApiResourceResponse:
       description: The API resource.
       content:
@@ -10786,6 +10839,7 @@ components:
         exportKeep: {type: integer, minimum: 1, maximum: 365, default: 7, description: 'Scheduled exports to keep in the bucket. Older ones are deleted after each new one is saved. Only a global administrator can change it.'}
         featuresOff: {type: array, items: {$ref: '#/components/schemas/FeatureId'}, default: [], description: 'Features that are turned off. Turning one off that is in use answers `409` with `ERR_FEATURE_IN_USE` unless `confirmFeatures` is set. Needs approval from a second global administrator while any approvals are required. Only a global administrator can change it.'}
         confirmFeatures: {type: boolean, writeOnly: true, description: Turn off the features in `featuresOff` even though they are in use.}
+        pushNotifications: {type: string, enum: ['off', minimal, full], default: full, description: 'What the Halo apps show when an access request waits on an approver. `full` names the person and the package and offers approve and deny buttons; `minimal` sends neither name and no buttons; `off` sends nothing. Needs `HALO_PUSH_GATEWAY`.'}
     FeatureId:
       type: string
       enum: [saml, scim, provisioning, ssh, governance, webhooks, forward-auth, radius, ldap, kerberos, remote-access, log-streaming]
