@@ -292,6 +292,14 @@ func TestSendTimeModeWins(t *testing.T) {
 		}
 	}
 
+	settings, err := f.st.Settings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings.OrganizationName = "Scala Studios"
+	if err := f.st.SaveSettings(ctx, settings); err != nil {
+		t.Fatal(err)
+	}
 	if err := Queue(ctx, f.st, cfg, u.ID, Waiting, Request{ID: "arq_1", Requester: "Riley", Package: "Prod"}, 1); err != nil {
 		t.Fatal(err)
 	}
@@ -299,7 +307,7 @@ func TestSendTimeModeWins(t *testing.T) {
 	if err := Deliver(ctx, f.st, gateway.URL, httpx.OutboundClient(true), time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	if len(bodies) != 1 || bodies[0]["detail"] != "minimal" {
+	if len(bodies) != 1 || bodies[0]["detail"] != "minimal" || bodies[0]["organization"] != "Scala Studios" {
 		t.Fatalf("minimal at send time: %v", bodies)
 	}
 	if req, _ := bodies[0]["request"].(map[string]any); req["requester"] != nil || req["package"] != nil || req["id"] != "arq_1" {

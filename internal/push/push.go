@@ -1,6 +1,7 @@
 package push
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -31,12 +32,13 @@ type Request struct {
 }
 
 type event struct {
-	Handle  string  `json:"handle"`
-	Type    string  `json:"type"`
-	Server  string  `json:"server"`
-	Detail  string  `json:"detail"`
-	Request Request `json:"request"`
-	Pending int     `json:"pending"`
+	Handle       string  `json:"handle"`
+	Type         string  `json:"type"`
+	Server       string  `json:"server"`
+	Detail       string  `json:"detail"`
+	Organization string  `json:"organization,omitempty"`
+	Request      Request `json:"request"`
+	Pending      int     `json:"pending"`
 }
 
 type handler struct {
@@ -127,7 +129,7 @@ func Queue(ctx context.Context, st *store.Store, cfg config.Config, userID, kind
 	if cfg.PushGateway == "" {
 		return nil
 	}
-	settings, err := st.Settings(ctx)
+	settings, err := st.CurrentSettings(ctx)
 	if err != nil || settings.PushNotifications == "off" {
 		return err
 	}
@@ -143,7 +145,7 @@ func Queue(ctx context.Context, st *store.Store, cfg config.Config, userID, kind
 		req.Requester, req.Package = "", ""
 	}
 	for _, t := range targets {
-		body, err := json.Marshal(event{Handle: t.Handle, Type: kind, Server: cfg.Issuer(), Detail: settings.PushNotifications, Request: req, Pending: pending})
+		body, err := json.Marshal(event{Handle: t.Handle, Type: kind, Server: cfg.Issuer(), Detail: settings.PushNotifications, Organization: clean(cmp.Or(settings.OrganizationName, cfg.Organization), 80), Request: req, Pending: pending})
 		if err != nil {
 			return err
 		}
