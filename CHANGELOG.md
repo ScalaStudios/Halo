@@ -4,13 +4,15 @@ All notable changes to Halo are recorded in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Halo follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.8.0
 
 ### Added
 
 - A built-in Halo Mobile client signs people in to the Halo apps for iOS and Android with the authorization code flow and PKCE, and its tokens reach the self-service API under `/api/v1/me/` like the CLI's. Its refresh tokens last 30 days from the last refresh, so an unused phone signs in again after a month. Every active user can use it without a group assignment. It returns only to `gg.scala.halo:/oauth/callback`, and like the CLI it can't be deleted or have its redirect address, scopes or groups changed. Each phone gets its own session, listed and ended with the CLI's, and counted when the CLI session limit is on. `GET /api/v1/auth/methods` reports `mobileSignIn`, which is true while the client is enabled.
 - CLI and Halo Mobile access tokens can read `GET /api/v1/me`, and approvers can approve or deny access requests at `POST /api/v1/me/approvals/{id}/approve` and `/deny`.
 - Push notifications to the Halo app: when an access request waits on an approver, Halo sends an event through the push gateway in `HALO_PUSH_GATEWAY`, `https://push.scala.gg` by default, to every phone the approver signed in to the app with, and clears it once the request is decided, cancelled, expires or moves to another stage. Phones register at `POST /api/v1/me/push` with a Halo Mobile token, and the registration ends with that phone's session. **Push notifications** under Settings, Security chooses whether notifications name the requester and the package, or are off. `GET /api/v1/auth/methods` reports `push`. Events carry the organization name, so the app's Live Activity shows it. Set `HALO_PUSH_GATEWAY` to an empty value to send nothing.
+
+[Compare v0.7.0 with v0.8.0](https://github.com/ScalaStudios/Halo/compare/v0.7.0...v0.8.0)
 
 ## 0.7.0
 
