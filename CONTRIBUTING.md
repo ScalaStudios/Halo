@@ -74,7 +74,7 @@ docker compose -f compose.dev.yml down -v && docker compose -f compose.dev.yml u
 
 ## Run the checks
 
-Run these before you open a pull request. CI runs the same five on every pull request and on every push to `main` (`.github/workflows/ci.yml`). The second needs cgo and a C compiler, because it checks the PKCS #11 code behind the `pkcs11` build tag.
+Run these before you open a pull request. CI runs the same five on every pull request and on every push to `main`, on Shipyard (`.shipyard/pipeline.yml`). The second needs cgo and a C compiler, because it checks the PKCS #11 code behind the `pkcs11` build tag.
 
 ```bash
 go vet ./...
