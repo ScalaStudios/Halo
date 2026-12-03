@@ -1,0 +1,29 @@
+pipeline:
+  name: halo ci
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  go:
+    runner:
+      os: linux
+      labels:
+        - linux
+    steps:
+      - uses: shipyard/checkout@v1
+      - name: vet and test with postgres
+        run: CONTAINER_POSTGRES=1 CONTAINER_TIMEOUT=30m .shipyard/bin/container.sh GO_IMAGE .shipyard/jobs/go.sh
+
+  web:
+    runner:
+      os: linux
+      labels:
+        - linux
+    steps:
+      - uses: shipyard/checkout@v1
+      - name: typecheck and build
+        run: CONTAINER_TIMEOUT=20m .shipyard/bin/container.sh NODE_IMAGE .shipyard/jobs/web.sh
