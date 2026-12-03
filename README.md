@@ -1,7 +1,6 @@
 <h1 align="center"><img src=".github/assets/banner.png" alt="Halo — open-source identity and access management" width="100%"></h1>
 
 <p align="center">
-  <a href="https://github.com/ScalaStudios/Halo/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ScalaStudios/Halo/ci.yml?branch=main&amp;style=flat&amp;label=ci&amp;labelColor=2a2724" alt="CI status"></a>
   <a href="https://github.com/ScalaStudios/Halo/releases/latest"><img src="https://img.shields.io/github/v/release/ScalaStudios/Halo?style=flat&amp;label=release&amp;labelColor=2a2724" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-57534d?style=flat&amp;labelColor=2a2724" alt="Apache 2.0 license"></a>
 </p>
