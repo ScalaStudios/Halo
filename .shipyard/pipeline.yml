@@ -11,7 +11,6 @@ jobs:
   go:
     runner:
       os: linux
-      docker: true
       labels:
         - linux
     steps:
@@ -22,7 +21,6 @@ jobs:
   web:
     runner:
       os: linux
-      docker: true
       labels:
         - linux
     steps:
