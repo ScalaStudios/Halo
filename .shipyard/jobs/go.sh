@@ -1,0 +1,6 @@
+apt-get update
+apt-get install -y --no-install-recommends sudo
+go version
+go vet ./...
+go vet -tags pkcs11 ./internal/kms/
+go test ./...
