@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-var MethodUsing = map[string]string{"passkey": "a passkey", "security-key": "a security key", "totp": "an authenticator app", "magic-link": "a magic link", "recovery-codes": "a recovery code", "password": "a password", "federated": "an identity provider", "access-pass": "a temporary access pass", "certificate": "a client certificate", "kerberos": "a Kerberos ticket"}
+var MethodUsing = map[string]string{"passkey": "a passkey", "security-key": "a security key", "totp": "an authenticator app", "magic-link": "a magic link", "recovery-codes": "a recovery code", "password": "a password", "federated": "an identity provider", "access-pass": "a temporary access pass", "certificate": "a client certificate", "kerberos": "a Kerberos ticket", "qr": "a QR code from the Halo app"}
 
 type AuthContext struct {
 	ID        string    `json:"id"`

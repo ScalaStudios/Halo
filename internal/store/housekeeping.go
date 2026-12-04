@@ -29,6 +29,7 @@ func (s *Store) Purge(ctx context.Context) error {
 		`delete from dpop_proofs where expires_at < now()`,
 		`delete from radius_replies where created_at < now() - interval '1 minute'`,
 		`delete from kerberos_authenticators where expires_at < now()`,
+		`delete from qr_sign_ins where expires_at < now() - interval '1 hour' and state not in ('pending', 'scanned', 'approved')`,
 		`delete from identity_proofing_events where expires_at < now()`,
 		`delete from client_assertions where expires_at < now()`,
 		`delete from sign_in_attempts where time < now() - interval '1 day'`,

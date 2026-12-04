@@ -655,7 +655,11 @@ func (h *handlers) enabledMethods(w http.ResponseWriter, r *http.Request) error 
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
-	body := map[string]any{"methods": enabled, "emailSignIn": org.EmailSignIn, "challenge": challenge, "signUp": org.SignUp != "off", "mobileSignIn": err == nil && mobile.Status == "active" && mobile.Protocol == "oidc" && mobile.Type == "native"}
+	mobileSignIn := err == nil && mobile.Status == "active" && mobile.Protocol == "oidc" && mobile.Type == "native"
+	if !mobileSignIn {
+		enabled = slices.DeleteFunc(enabled, func(m string) bool { return m == "qr" })
+	}
+	body := map[string]any{"methods": enabled, "emailSignIn": org.EmailSignIn, "challenge": challenge, "signUp": org.SignUp != "off", "mobileSignIn": mobileSignIn}
 	if h.push {
 		body["push"] = org.PushNotifications
 	}

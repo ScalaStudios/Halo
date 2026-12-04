@@ -1090,6 +1090,105 @@ paths:
               schema: {$ref: '#/components/schemas/Error'}
         '404': {$ref: '#/components/responses/AuthRequestExpired'}
         '422': {$ref: '#/components/responses/Invalid'}
+  /auth/qr:
+    post:
+      tags: [Sign-in]
+      operationId: createQrSignIn
+      summary: Show a QR code to sign in with the Halo app
+      description: 'Starts a QR sign-in for this browser while QR sign-in is turned on under `/methods`. `url` is the QR code payload, `<issuer>/qr#<code>`: the code is 43 base64url characters after `#`, so it never reaches a server log or a `Referer` header. The code works once and for 2 minutes. Halo stores only its SHA-256 hash and binds the request to this browser''s `halo_device` cookie, so only this browser can follow or finish it. Poll `GET /auth/qr/{id}` every `interval` seconds and show a new code before `expiresAt`. Up to 10 codes per client IP address per minute. Recorded in the audit log as `qr_sign_in.create`.'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                authRequest: {$ref: '#/components/schemas/AuthRequestId'}
+      responses:
+        '201':
+          description: The QR code to show.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, url, expiresAt, interval]
+                properties:
+                  id: {type: string, examples: [qrs_01JH8Z7Q4N2V6R8T0W3Y5A7C9E]}
+                  url: {type: string, examples: ['https://auth.example.com/qr#3Jm2k…']}
+                  expiresAt: {type: string, format: date-time}
+                  interval: {type: integer, description: Seconds to wait between polls., examples: [2]}
+        '400': {$ref: '#/components/responses/BadJSON'}
+        '403':
+          description: '`ERR_QR_OFF`: QR sign-in is turned off.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`ERR_AUTH_REQUEST_EXPIRED`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '429':
+          description: '`ERR_RATE_LIMITED`: more than 10 codes from this client IP address this minute, with `Retry-After` in seconds.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /auth/qr/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [Sign-in]
+      operationId: pollQrSignIn
+      summary: Follow a QR sign-in
+      description: 'Only from the browser that created it, with the same `halo_device` cookie; anything else gets `404`. `state` is `pending` until a phone scans the code, `scanned` while the phone shows the request, then `approved`, `denied`, `used` once the browser finished it, or `expired`. Scanning gives the phone 2 minutes to decide, and approval gives the browser 1 minute to finish. While `scanned` or `approved`, `user` names the person who scanned it. Up to 60 requests per code per minute, counted with `POST /auth/qr/{id}/finish`.'
+      security: []
+      responses:
+        '200':
+          description: The current state.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [state, expiresAt]
+                properties:
+                  state: {type: string, enum: [pending, scanned, approved, denied, used, expired]}
+                  expiresAt: {type: string, format: date-time}
+                  user:
+                    type: object
+                    required: [name, avatarUrl]
+                    properties:
+                      name: {type: string}
+                      avatarUrl: {type: [string, 'null']}
+        '404':
+          description: '`ERR_QR_EXPIRED`: no QR sign-in with this ID was created by this browser.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /auth/qr/{id}/finish:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    post:
+      tags: [Sign-in]
+      operationId: finishQrSignIn
+      summary: Sign in after the Halo app approved a QR code
+      description: 'Only from the browser that created it, once `state` is `approved`, and only once. Signs in the person who approved it with the method `qr`, whose sessions carry `amr` `["mca"]` and never count as a recent strong sign-in. The phone''s Halo app session must still be active. The account status, group assignment, access policies, risk, terms of use, authentication contexts, the session limit and the sign-in log apply to this browser''s request, so a policy that requires a passkey or security key refuses it with `ERR_STRONGER_AUTH_REQUIRED`.'
+      security: []
+      responses:
+        '200': {$ref: '#/components/responses/SignedIn'}
+        '403': {$ref: '#/components/responses/SignInRefused'}
+        '404':
+          description: '`ERR_QR_EXPIRED`: the code expired, was denied or already used, belongs to another browser, or the Halo app that approved it was signed out. Also `ERR_AUTH_REQUEST_EXPIRED`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`ERR_QR_NOT_APPROVED`: nobody approved it yet.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
   /auth/terms/{ceremony}:
     get:
       tags: [Sign-in]
@@ -2711,6 +2810,114 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Error'}
+  /me/qr/scan:
+    post:
+      tags: [Account]
+      operationId: scanQrSignIn
+      summary: Scan a sign-in QR code in the Halo app
+      description: 'For a Halo Mobile access token only. Send the part after `#` of a scanned `<issuer>/qr#<code>` address; the app accepts only addresses that start with the issuer it is signed in to. The first scan claims the code for this phone''s session and gives it 2 minutes to decide; scanning again from the same session answers the same details. Returns what the phone shows before it asks for approval: the browser, its operating system and IP address, when it asked, the server and organization, and the application when the sign-in came from one. Halo doesn''t look up locations. Recorded in the audit log as `qr_sign_in.scan`. Up to 20 scans, approvals and denials per person per minute.'
+      security:
+        - cliAccessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: {type: string, maxLength: 64}
+      responses:
+        '200':
+          description: The request to show.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QrSignIn'}
+        '400': {$ref: '#/components/responses/BadJSON'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`ERR_MOBILE_ONLY`: the call did not use a Halo Mobile access token. `ERR_QR_OFF`: QR sign-in is turned off.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`ERR_QR_EXPIRED`: the code is wrong, expired, was denied or was already used.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: '`ERR_QR_SCANNED`: another phone or session already scanned it.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /me/qr/{id}/approve:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    post:
+      tags: [Account]
+      operationId: approveQrSignIn
+      summary: Approve a scanned QR sign-in
+      description: 'For a Halo Mobile access token from the session that scanned it, within 2 minutes of the scan. The browser then has 1 minute to finish. Recorded in the audit log as `qr_sign_in.approve`.'
+      security:
+        - cliAccessToken: []
+      responses:
+        '200':
+          description: Approved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, state]
+                properties:
+                  id: {type: string}
+                  state: {type: string, const: approved}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`ERR_MOBILE_ONLY` or `ERR_QR_OFF`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`ERR_QR_EXPIRED`: not scanned by this session, already decided, or expired.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
+  /me/qr/{id}/deny:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    post:
+      tags: [Account]
+      operationId: denyQrSignIn
+      summary: Deny a scanned QR sign-in
+      description: 'For a Halo Mobile access token from the session that scanned it. The browser shows that the sign-in was denied. Recorded in the sign-in log as interrupted and in the audit log as `qr_sign_in.deny`.'
+      security:
+        - cliAccessToken: []
+      responses:
+        '200':
+          description: Denied.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, state]
+                properties:
+                  id: {type: string}
+                  state: {type: string, const: denied}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: '`ERR_MOBILE_ONLY`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: '`ERR_QR_EXPIRED`: not scanned by this session, already decided, or expired.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '429': {$ref: '#/components/responses/TooManyAttempts'}
   /me/role-activations:
     post:
       tags: [Account, Users]
@@ -5816,7 +6023,7 @@ paths:
       - name: method
         in: path
         required: true
-        schema: {type: string, enum: [passkey, security-key, totp, magic-link, recovery-codes, password, certificate, kerberos]}
+        schema: {type: string, enum: [passkey, security-key, totp, magic-link, recovery-codes, password, certificate, kerberos, qr]}
     put:
       tags: [Policies]
       operationId: setMethodEnabled
@@ -9234,7 +9441,27 @@ components:
       description: The id of an application's sign-in request, from the `authRequest` query parameter of the sign-in page. Omit it to sign in to Halo itself.
     MethodKind:
       type: string
-      enum: [passkey, security-key, totp, magic-link, recovery-codes, password, federated, certificate, kerberos]
+      enum: [passkey, security-key, totp, magic-link, recovery-codes, password, federated, certificate, kerberos, qr]
+    QrSignIn:
+      type: object
+      required: [id, state, server, organization, browser, os, ip, requestedAt, expiresAt, application]
+      properties:
+        id: {type: string}
+        state: {type: string, const: scanned}
+        server: {type: string, description: The issuer. The app must refuse a code whose address doesn't start with the issuer it is signed in to., examples: ['https://auth.example.com']}
+        organization: {type: string, examples: [Fernway Systems]}
+        browser: {type: string, examples: [Chrome 131]}
+        os: {type: string, examples: [Windows 11]}
+        ip: {type: string, description: The address the browser asked from., examples: [203.0.113.7]}
+        requestedAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time, description: The deadline to approve or deny.}
+        application:
+          type: [object, 'null']
+          description: The application the browser is signing in to, or null for Halo itself.
+          required: [name, logoUrl]
+          properties:
+            name: {type: string}
+            logoUrl: {type: [string, 'null']}
     RoleKey:
       type: string
       enum: [global_admin, security_admin, user_admin, helpdesk_admin, app_admin, auditor]

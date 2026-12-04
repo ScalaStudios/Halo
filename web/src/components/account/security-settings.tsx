@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { Download, ListOrdered, Plus, RectangleEllipsis, RefreshCw, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { encode } from "uqr";
 import { cancelled, describeFailure, deviceLabel, type Ceremony } from "@/components/auth/passkey";
 import { VerifyCode } from "@/components/auth/verify-code";
 import { LinkedAccounts } from "@/components/federation/linked-accounts";
@@ -15,6 +14,7 @@ import { CopyField } from "@/components/ui/copy-field";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
+import { QrCode } from "@/components/ui/qr-code";
 import { SectionTitle } from "@/components/ui/section-title";
 import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
@@ -388,8 +388,6 @@ function AuthenticatorDialog({ setup, email, onClose, onAdded }: { setup: TotpSe
   const locale = useLocale();
   const copy = accountMessages(locale);
   const t = copy.security;
-  const qr = encode(setup.uri, { border: 4 });
-  const modules = qr.data.flatMap((row, y) => row.map((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : ""))).join("");
 
   async function verify(code: string) {
     await api("/me/totp/confirm", { body: { ceremony: setup.ceremony, code } });
@@ -413,15 +411,7 @@ function AuthenticatorDialog({ setup, email, onClose, onAdded }: { setup: TotpSe
     >
       <div className="flex flex-col gap-8">
         <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
-          <svg
-            viewBox={`0 0 ${qr.size} ${qr.size}`}
-            role="img"
-            aria-label={t.qrCode(email)}
-            shapeRendering="crispEdges"
-            className="size-40 shrink-0 rounded-md bg-white text-ink"
-          >
-            <path fill="currentColor" d={modules} />
-          </svg>
+          <QrCode value={setup.uri} label={t.qrCode(email)} className="size-40" />
           <CopyField label={t.setupKey} value={setup.secret} hint={t.setupKeyHint} className="w-full min-w-0 flex-1" />
         </div>
         <div className="flex flex-col items-center gap-3 border-t border-border pt-6">

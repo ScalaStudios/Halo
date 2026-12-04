@@ -24,6 +24,7 @@ import type { PolicyCopy } from "./shared";
 function usage(m: MethodSetting, t: PolicyCopy["methods"]) {
   if (m.method === "certificate") return t.usageCertificate;
   if (m.method === "kerberos") return t.usageKerberos;
+  if (m.method === "qr") return t.usageQr;
   if (m.method === "magic-link") return t.usageMagicLink(m.users);
   return t.usage(m.users, t.have[m.method]);
 }

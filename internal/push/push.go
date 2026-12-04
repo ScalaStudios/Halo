@@ -59,23 +59,8 @@ func Register(mux *http.ServeMux, d httpx.Deps) error {
 	return nil
 }
 
-func mobileSession(r *http.Request) (store.User, string, error) {
-	u, _, err := httpx.RequireUser(r)
-	if err != nil {
-		return u, "", err
-	}
-	t, ok := httpx.BearerToken(r)
-	if !ok || t.ClientID != store.MobileClientID {
-		return u, "", httpx.Fail(http.StatusForbidden, "ERR_MOBILE_ONLY", "Push notifications are only for the Halo app. Sign in to the Halo app on your phone and turn notifications on there.")
-	}
-	if t.SessionID == nil {
-		return u, "", httpx.Fail(http.StatusForbidden, "ERR_MOBILE_ONLY", "This Halo app sign-in has no session to attach notifications to. Sign out of the Halo app and sign in again.")
-	}
-	return u, *t.SessionID, nil
-}
-
 func (h *handler) register(w http.ResponseWriter, r *http.Request) error {
-	u, sessionID, err := mobileSession(r)
+	u, sessionID, err := httpx.RequireMobile(r)
 	if err != nil {
 		return err
 	}
@@ -100,7 +85,7 @@ func (h *handler) register(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) unregister(w http.ResponseWriter, r *http.Request) error {
-	_, sessionID, err := mobileSession(r)
+	_, sessionID, err := httpx.RequireMobile(r)
 	if err != nil {
 		return err
 	}

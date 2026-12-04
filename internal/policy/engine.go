@@ -20,7 +20,7 @@ var (
 	riskLevels    = []string{"none", "low", "medium", "high"}
 	severity      = map[string]int{access.Allow: 0, access.RequireTerms: 1, access.RequireContext: 1, access.RequirePhishingResistant: 2, access.Block: 3}
 	methodUsing   = store.MethodUsing
-	methodPlurals = map[string]string{"passkey": "passkeys", "security-key": "security keys", "totp": "authenticator apps", "magic-link": "magic links", "recovery-codes": "recovery codes", "password": "passwords", "federated": "identity providers", "certificate": "client certificates", "kerberos": "Kerberos tickets"}
+	methodPlurals = map[string]string{"passkey": "passkeys", "security-key": "security keys", "totp": "authenticator apps", "magic-link": "magic links", "recovery-codes": "recovery codes", "password": "passwords", "federated": "identity providers", "certificate": "client certificates", "kerberos": "Kerberos tickets", "qr": "QR codes from the Halo app"}
 	effectVerbs   = map[string]string{access.Allow: "Allows", access.RequirePhishingResistant: "Requires a passkey or security key for", access.Block: "Blocks"}
 )
 

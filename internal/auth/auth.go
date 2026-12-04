@@ -88,6 +88,12 @@ func Register(mux *http.ServeMux, d httpx.Deps) error {
 		"POST /api/v1/auth/certificate":          h.certificateSignIn,
 		"POST /api/v1/auth/kerberos":             h.kerberosSignIn,
 		"POST /api/v1/auth/continue":             h.continueRequest,
+		"POST /api/v1/auth/qr":                   h.createQR,
+		"GET /api/v1/auth/qr/{id}":               h.pollQR,
+		"POST /api/v1/auth/qr/{id}/finish":       h.finishQR,
+		"POST /api/v1/me/qr/scan":                h.scanQR,
+		"POST /api/v1/me/qr/{id}/approve":        h.decideQR(true),
+		"POST /api/v1/me/qr/{id}/deny":           h.decideQR(false),
 		"GET /api/v1/auth/terms/{ceremony}":      h.pendingTerms,
 		"POST /api/v1/auth/terms":                h.acceptTerms,
 		"GET /api/v1/auth/consent/{id}":          h.showConsent,
@@ -158,6 +164,7 @@ func Register(mux *http.ServeMux, d httpx.Deps) error {
 	}
 	if d.Jobs != nil {
 		d.Jobs.Every("retry undelivered email", time.Minute, mail.New(d.Config, d.Store).Retry)
+		d.Jobs.Every("expire qr sign-in codes", time.Minute, h.expireQR)
 	}
 	return nil
 }

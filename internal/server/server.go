@@ -203,6 +203,10 @@ func New(cfg config.Config, st *store.Store) (*App, error) {
 	root.Handle("/oauth2/register", registration)
 	root.Handle("/oauth2/register/", registration)
 	root.Handle("/.well-known/", provider)
+	root.HandleFunc("GET /.well-known/apple-app-site-association", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"applinks":{"details":[{"appIDs":["T26SRT9YNZ.gg.scala.halo"],"components":[{"/":"/qr","#":"?*"}]}]}}`))
+	})
 	root.Handle("/saml/", authn.Resolve(authn.KeyScope("", samlHandler)))
 	root.Handle("POST /saml/sp/{id}/acs", samlHandler)
 	root.Handle("/scim/", authn.Resolve(authn.KeyScope("scim", scimHandler)))
