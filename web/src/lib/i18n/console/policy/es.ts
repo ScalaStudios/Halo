@@ -71,6 +71,7 @@ export const es: typeof en = {
       "access-pass": "Pase de acceso temporal",
       certificate: "Certificado de cliente",
       kerberos: "Inicio de sesión con Windows",
+      qr: "Código QR",
     },
     methodPlural: {
       passkey: "claves de acceso",
@@ -83,6 +84,7 @@ export const es: typeof en = {
       "access-pass": "pases de acceso temporal",
       certificate: "certificados de cliente",
       kerberos: "tickets de Kerberos",
+      qr: "códigos QR de la aplicación Halo",
     },
   },
   describe: {
@@ -382,6 +384,7 @@ export const es: typeof en = {
         "Un certificado de la autoridad de certificación de tu organización, por ejemplo en una tarjeta inteligente. Tu proxy inverso se lo pide al navegador y se lo pasa a Halo.",
       kerberos:
         "El ticket de Kerberos que ya tiene un ordenador con Windows unido a tu dominio de Active Directory, para iniciar sesión sin escribir nada. Solo es tan seguro como su inicio de sesión en Windows.",
+      qr: "Un navegador muestra un código QR que la persona escanea y aprueba en la aplicación Halo de un teléfono o tableta donde ya ha iniciado sesión. Una página de inicio de sesión falsa puede reenviar un código real, así que las directivas que exigen una clave de acceso o una llave de seguridad lo rechazan.",
     },
     have: {
       passkey: "una clave de acceso",
@@ -394,9 +397,11 @@ export const es: typeof en = {
       "access-pass": "un pase de acceso temporal",
       certificate: "",
       kerberos: "",
+      qr: "",
     },
     usageCertificate: "Asocia cada certificado a una persona mediante las autoridades de certificación de confianza que aparecen más abajo.",
     usageKerberos: "Asocia cada ticket a una persona mediante los dominios Kerberos de Inicio de sesión con Windows, más abajo.",
+    usageQr: "Funciona para cualquier persona que haya iniciado sesión en la aplicación Halo en un teléfono o tableta.",
     usageMagicLink: (n: number) => `${personas(n)} no ${n === 1 ? "tiene" : "tienen"} clave de acceso, llave de seguridad ni aplicación de autenticación.`,
     usage: (n: number, have: string) => `${personas(n)} ${n === 1 ? "tiene" : "tienen"} ${have}.`,
     warningMagicLink: (n: number) =>

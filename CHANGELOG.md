@@ -4,6 +4,12 @@ All notable changes to Halo are recorded in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Halo follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- Sign-in with a QR code: on a computer, the sign-in page shows a QR code that people scan with the Halo app on a phone or tablet where they are already signed in, then approve after checking the browser, operating system, IP address and time. Each code works once and for 2 minutes, and only the browser that showed it can finish the sign-in. It is a sign-in method named `qr`, on by default and turned off under **Methods**, and it is not phishing-resistant: policies that require a passkey or security key refuse it. The app scans at `POST /api/v1/me/qr/scan` and decides at `POST /api/v1/me/qr/{id}/approve` and `/deny`. Halo serves `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` so iOS and Android can open `/qr` codes in the Halo app.
+
 ## 0.8.0
 
 ### Added

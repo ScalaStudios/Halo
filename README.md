@@ -196,7 +196,7 @@ Halo covers sign-in, directory sync, access governance, infrastructure access, a
 
 | Area | What Halo includes |
 | --- | --- |
-| **Sign-in** | Passkeys and security keys (WebAuthn), authenticator apps (TOTP), single-use recovery codes, and magic links or one-time codes by email. Sign-in through Google, Microsoft Entra ID, GitHub or any OpenID Connect provider, with account linking and accounts created on first sign-in, and Windows sign-in with the Kerberos ticket of a computer joined to Active Directory. |
+| **Sign-in** | Passkeys and security keys (WebAuthn), authenticator apps (TOTP), single-use recovery codes, and magic links or one-time codes by email. Sign-in through Google, Microsoft Entra ID, GitHub or any OpenID Connect provider, with account linking and accounts created on first sign-in, Windows sign-in with the Kerberos ticket of a computer joined to Active Directory, and sign-in by scanning a QR code with the Halo app. |
 | **Single sign-on** | An OpenID Connect provider and OAuth 2.0 authorization server for web, single-page, native and machine-to-machine applications. A SAML 2.0 identity provider with service provider metadata import and IdP-initiated sign-in. Forward auth for Traefik, nginx and Caddy in front of applications that support neither, and a read-only LDAP directory for applications that only speak LDAP. |
 | **Directory** | People with profiles and managers, assigned and rule-based groups, service accounts, devices, and scoped administrative roles. Organizations can require an identity check before an invitation or self-service sign-up becomes active. |
 | **Provisioning** | A SCIM 2.0 server, tested with the request formats of Okta and Microsoft Entra ID, so either of them or an HR system can provision people into Halo; LDAP directory sync that reads people and groups from Active Directory or OpenLDAP on a schedule and suspends people who leave; and outbound SCIM that creates, updates and deactivates accounts in your applications and keeps the groups you choose in step. |
@@ -499,6 +499,14 @@ People on Windows computers joined to an Active Directory domain can sign in wit
 - The sign-in page shows **Sign in with Windows** while the method is on. It only tries it without a click from the trusted network zones you choose under **Try automatically from**, which is empty by default, so browsers elsewhere never see the Negotiate challenge. Only choose zones where every computer is joined to the domain, because a browser that can't send a ticket may ask for a Windows user name and password instead.
 - The account status, group assignment, access policies, sign-in risk and lockout apply like any other sign-in, and every ticket Halo receives is in the sign-in log, with the reason when it fails. Access policies can target the method `kerberos`, and each application can turn Windows sign-in off on its Authentication tab, which also blocks single sign-on to it from a session that started with Windows sign-in.
 - The reverse proxy in front of Halo must pass the `Authorization` request header and the `WWW-Authenticate` response header through unchanged, and accept request headers of up to 64 KB: tickets for people in many groups are large. The web interface image starts Node with `--max-http-header-size=131072` for this; start it the same way if you run it yourself. Kerberos sign-in can be turned off under Settings, Features.
+
+### Sign-in with a QR code
+
+On a computer, the sign-in page offers **Sign in with QR code**. The person scans the code with the Halo app on a phone or tablet where they are already signed in to the same Halo server, checks the browser, operating system, IP address and time the app shows, and approves. The browser is then signed in as them. It is on by default and turned off under **Methods**.
+
+- The code is `https://<your Halo host>/qr#<code>`. It works once and for 2 minutes, and the sign-in page shows a new one by itself, up to 5 codes. Halo stores only a hash of it, and only the browser that showed it can finish the sign-in.
+- A fake sign-in page can show someone a real code it got from Halo, so QR sign-in is not phishing-resistant. Sessions it starts have the method `qr` and `amr` `mca`, policies that require a passkey or security key refuse it, and authentication contexts only accept it when you add it to their methods.
+- Showing, scanning, approving, denying and expiry are in the audit log, and the sign-in itself is in the sign-in log.
 
 ### Metrics
 

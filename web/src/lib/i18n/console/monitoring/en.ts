@@ -37,6 +37,7 @@ export const en = {
     "access-pass": "Temporary access pass",
     certificate: "Client certificate",
     kerberos: "Windows sign-in",
+    qr: "QR code",
     token: "Token request",
   },
   results: { success: "Success", failure: "Failed", interrupted: "Interrupted", ended: "Session ended" },

@@ -38,6 +38,7 @@ export const es: typeof en = {
     "access-pass": "Pase de acceso temporal",
     certificate: "Certificado de cliente",
     kerberos: "Inicio de sesión con Windows",
+    qr: "Código QR",
     token: "Solicitud de token",
   },
   results: { success: "Correcto", failure: "Fallido", interrupted: "Interrumpido", ended: "Sesión cerrada" },

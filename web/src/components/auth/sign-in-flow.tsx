@@ -20,10 +20,11 @@ import { getAssertion } from "@/lib/webauthn";
 import { ChallengeCheck } from "./challenge";
 import { cancelled, describeFailure, usePasskeySupport, type Ceremony } from "./passkey";
 import { federationProblem, ProviderButtons, providerStartUrl, useSignInProviders } from "./providers";
+import { QrSignIn } from "./qr-sign-in";
 import { TermsStep, type SignedIn } from "./terms";
 import { VerifyCode } from "./verify-code";
 
-type Step = "loading" | "redirect" | "start" | "choose" | "passkey" | "security-key" | "code" | "recovery" | "access-pass" | "enroll" | "password" | "new-password" | "second-factor" | "inbox" | "terms" | "done" | "expired";
+type Step = "loading" | "redirect" | "start" | "choose" | "passkey" | "security-key" | "code" | "recovery" | "access-pass" | "enroll" | "password" | "new-password" | "second-factor" | "inbox" | "terms" | "done" | "expired" | "qr";
 type Choice = "passkey" | "security-key" | "totp" | "password" | "recovery-codes" | "magic-link" | "access-pass" | "certificate";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -128,6 +129,7 @@ export function SignInFlow({
   const [certifying, setCertifying] = useState(false);
   const [negotiating, setNegotiating] = useState(false);
   const windows = allowed.includes("kerberos");
+  const qr = allowed.includes("qr");
   const untried = useRef(windows && step === "start" && !failure);
   const home = methods.length > 0 ? "choose" : "start";
   const emailed = emailSignIn === "link" ? "link" : "code";
@@ -423,6 +425,8 @@ export function SignInFlow({
   ) : null;
 
   const passkeys = supported && allowed.includes("passkey");
+  const grouped = passkeys || windows || providers.length > 0;
+  const QrIcon = METHOD.qr.icon;
   const permitted = (kind: Choice) => kind === "access-pass" || allowed.includes(kind);
   const otherKinds: Choice[] = (supported ? (["security-key", "certificate", "totp", "password", "recovery-codes", "magic-link"] as Choice[]) : (["certificate", "totp", "password", "recovery-codes", "magic-link"] as Choice[])).filter(permitted);
   const choices: Choice[] = ([...methods, "magic-link"] as Choice[]).filter(permitted);
@@ -445,7 +449,7 @@ export function SignInFlow({
           </div>
           {alert}
           <div className="flex flex-col gap-6">
-            {passkeys || windows || providers.length > 0 ? (
+            {grouped ? (
               <>
                 <div className="flex flex-col gap-2">
                   {passkeys ? (
@@ -459,6 +463,14 @@ export function SignInFlow({
                       <Monitor aria-hidden="true" size={20} strokeWidth={1.75} className={passkeys ? "text-fg-3" : undefined} />
                       {messages.useWindows}
                     </Button>
+                  ) : null}
+                  {qr ? (
+                    <div className="hidden sm:block">
+                      <Button size="lg" className="w-full" onClick={() => setStep("qr")}>
+                        <QrIcon aria-hidden="true" size={20} strokeWidth={1.75} className="text-fg-3" />
+                        {messages.qr.use}
+                      </Button>
+                    </div>
                   ) : null}
                   <ProviderButtons providers={providers} authRequest={authRequest} next={next} label={messages.useProvider} />
                 </div>
@@ -521,6 +533,14 @@ export function SignInFlow({
                       </li>
                     );
                   })}
+                  {qr ? (
+                    <li className={grouped ? "sm:hidden" : undefined}>
+                      <Button size="lg" className="w-full" onClick={() => setStep("qr")}>
+                        <QrIcon aria-hidden="true" size={20} strokeWidth={1.75} className="text-fg-3" />
+                        {messages.qr.use}
+                      </Button>
+                    </li>
+                  ) : null}
                 </ul>
               ) : null}
             </div>
@@ -726,6 +746,8 @@ export function SignInFlow({
           </button>
         </>
       ) : null}
+
+      {step === "qr" ? <QrSignIn locale={locale} authRequest={authRequest} onSignedIn={finish} onBack={() => back("start")} /> : null}
 
       {step === "terms" ? <div lang="en"><TermsStep key={termsCeremony} ceremony={termsCeremony} app={app} onAccepted={finish} onLeave={forget} /></div> : null}
 

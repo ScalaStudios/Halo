@@ -203,6 +203,14 @@ func New(cfg config.Config, st *store.Store) (*App, error) {
 	root.Handle("/oauth2/register", registration)
 	root.Handle("/oauth2/register/", registration)
 	root.Handle("/.well-known/", provider)
+	root.HandleFunc("GET /.well-known/apple-app-site-association", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"applinks":{"details":[{"appIDs":["T26SRT9YNZ.gg.scala.halo"],"components":[{"/":"/qr","#":"?*"}]}]}}`))
+	})
+	root.HandleFunc("GET /.well-known/assetlinks.json", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"gg.scala.halo","sha256_cert_fingerprints":["EC:45:72:BC:CE:9F:61:43:5C:33:CB:D8:82:F4:2C:F1:2C:64:88:03:9D:03:E8:80:62:1C:38:9F:F3:1D:9A:3C"]}}]`))
+	})
 	root.Handle("/saml/", authn.Resolve(authn.KeyScope("", samlHandler)))
 	root.Handle("POST /saml/sp/{id}/acs", samlHandler)
 	root.Handle("/scim/", authn.Resolve(authn.KeyScope("scim", scimHandler)))

@@ -267,7 +267,7 @@ func TestSendTestEvent(t *testing.T) {
 }
 
 func TestEveryEmittedEventIsDescribed(t *testing.T) {
-	notEvents := []string{"approval.resolved", "approval.waiting", "cache.json", "credentials.json", "emails.value", "event.name", "host.name", "identity.verification_session.canceled", "identity.verification_session.requires_input", "identity.verification_session.verified", "log_export.test", "manager.value", "metadata.google.internal", "name.familyname", "name.formatted", "name.givenname", "service.name", "user.roles", "webhook.test"}
+	notEvents := []string{"approval.resolved", "approval.waiting", "cache.json", "credentials.json", "emails.value", "event.name", "gg.scala.halo", "host.name", "identity.verification_session.canceled", "identity.verification_session.requires_input", "identity.verification_session.verified", "log_export.test", "manager.value", "metadata.google.internal", "name.familyname", "name.formatted", "name.givenname", "service.name", "user.roles", "webhook.test"}
 	literal := regexp.MustCompile(`"([a-z_]+(?:\.[a-z_]+)+)"`)
 	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {

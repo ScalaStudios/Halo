@@ -58,6 +58,7 @@ export const en = {
       "access-pass": "Temporary access pass",
       certificate: "Client certificate",
       kerberos: "Windows sign-in",
+      qr: "QR code",
     },
     methodPlural: {
       passkey: "passkeys",
@@ -70,6 +71,7 @@ export const en = {
       "access-pass": "temporary access passes",
       certificate: "client certificates",
       kerberos: "Kerberos tickets",
+      qr: "QR codes from the Halo app",
     },
   },
   describe: {
@@ -358,6 +360,7 @@ export const en = {
       "access-pass": "A time-limited pass an administrator gives someone to set up a new passkey. It never signs anyone in by itself.",
       certificate: "A certificate from your organization's certificate authority, such as on a smart card. Your reverse proxy asks the browser for it and passes it to Halo.",
       kerberos: "The Kerberos ticket a Windows computer joined to your Active Directory domain already holds, so people sign in without typing anything. Only as strong as their Windows sign-in.",
+      qr: "A browser shows a QR code that people scan and approve in the Halo app on a phone or tablet where they are already signed in. A fake sign-in page can relay a real code, so policies that require a passkey or security key refuse it.",
     },
     have: {
       passkey: "a passkey",
@@ -370,9 +373,11 @@ export const en = {
       "access-pass": "a temporary access pass",
       certificate: "",
       kerberos: "",
+      qr: "",
     },
     usageCertificate: "Matches each certificate to a person through the trusted certificate authorities below.",
     usageKerberos: "Matches each ticket to a person through the realms under Windows sign-in below.",
+    usageQr: "Works for anyone signed in to the Halo app on a phone or tablet.",
     usageMagicLink: (n: number) => `${pluralize(n, "active person", "active people")} ${n === 1 ? "has" : "have"} no passkey, security key or authenticator app.`,
     usage: (n: number, have: string) => `${pluralize(n, "active person", "active people")} ${n === 1 ? "has" : "have"} ${have}.`,
     warningMagicLink: (n: number) => `${pluralize(n, "person relies", "people rely")} on magic links because nothing else they enrolled is turned on.`,

@@ -1,4 +1,4 @@
-import { Fingerprint, IdCard, KeyRound, ListOrdered, Mail, Monitor, Network, RectangleEllipsis, Smartphone, TicketCheck, type LucideIcon } from "lucide-react";
+import { Fingerprint, IdCard, KeyRound, ListOrdered, Mail, Monitor, Network, QrCode, RectangleEllipsis, Smartphone, TicketCheck, type LucideIcon } from "lucide-react";
 import type { Tone } from "@/components/ui/badge";
 import { authMessages } from "./i18n/auth";
 import type { Locale } from "./i18n/locale";
@@ -29,6 +29,7 @@ export const METHOD: Record<MethodKind, { icon: LucideIcon; phishingResistant: b
   "access-pass": { icon: TicketCheck, phishingResistant: false },
   certificate: { icon: IdCard, phishingResistant: false },
   kerberos: { icon: Monitor, phishingResistant: false },
+  qr: { icon: QrCode, phishingResistant: false },
 };
 
 export const RESULT: Record<SignInResult, { tone: Tone }> = {

@@ -439,6 +439,21 @@ func RequireUser(r *http.Request) (store.User, store.Session, error) {
 	return u, s, nil
 }
 
+func RequireMobile(r *http.Request) (store.User, string, error) {
+	u, _, err := RequireUser(r)
+	if err != nil {
+		return u, "", err
+	}
+	t, ok := BearerToken(r)
+	if !ok || t.ClientID != store.MobileClientID {
+		return u, "", Fail(http.StatusForbidden, "ERR_MOBILE_ONLY", "This works only in the Halo app on a phone or tablet. Sign in to the Halo app there and try again.")
+	}
+	if t.SessionID == nil {
+		return u, "", Fail(http.StatusForbidden, "ERR_MOBILE_ONLY", "This Halo app sign-in has no session. Sign out of the Halo app and sign in again.")
+	}
+	return u, *t.SessionID, nil
+}
+
 func RequireRole(r *http.Request, roles ...string) (store.User, error) {
 	u, _, err := RequireUser(r)
 	if err != nil {
