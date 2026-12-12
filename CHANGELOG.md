@@ -4,7 +4,7 @@ All notable changes to Halo are recorded in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Halo follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.9.0
 
 ### Added
 
@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Halo has a new logo, a violet H made of two ribbons. It replaces the orange ring in the console, the account portal, the sign-in and SAML pages, the browser tab icon, the home screen icon and the README images.
+
+[Compare v0.8.0 with v0.9.0](https://github.com/ScalaStudios/Halo/compare/v0.8.0...v0.9.0)
 
 ## 0.8.0
 
