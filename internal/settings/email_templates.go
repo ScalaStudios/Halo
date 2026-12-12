@@ -15,6 +15,7 @@ type emailTemplate struct {
 }
 
 func describe(s store.Settings, t mail.Template) emailTemplate {
+	t.Default = t.DefaultFor(s.Locale)
 	out := emailTemplate{Template: t}
 	if custom, ok := s.EmailTemplates[t.Kind]; ok {
 		out.Custom = &custom
@@ -64,7 +65,7 @@ func (h *handler) previewEmailTemplate(w http.ResponseWriter, r *http.Request, _
 	if err != nil {
 		return httpx.Invalid(err.Error())
 	}
-	return httpx.JSON(w, http.StatusOK, map[string]string{"subject": m.Subject, "text": m.Text})
+	return httpx.JSON(w, http.StatusOK, map[string]string{"subject": m.Subject, "text": m.Text, "html": m.HTML})
 }
 
 func (h *handler) saveEmailTemplate(w http.ResponseWriter, r *http.Request, actor store.User) error {

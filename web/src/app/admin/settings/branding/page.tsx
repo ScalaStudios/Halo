@@ -1,6 +1,6 @@
 import { LogoEditor } from "@/components/settings/logo-editor";
 import { hasRole } from "@/components/settings/roles";
-import { CustomCssForm, SignInMessageForm } from "@/components/settings/settings-forms";
+import { CustomCssForm, EmailFooterSettings, SignInMessageForm } from "@/components/settings/settings-forms";
 import { ThemeEditor } from "@/components/settings/theme-editor";
 import { PageHeader } from "@/components/ui/page-header";
 import { apiGet } from "@/lib/api/server";
@@ -26,6 +26,7 @@ export default async function BrandingPage() {
     <div className="flex max-w-4xl flex-col gap-8">
       <PageHeader title={frameMessages[locale].nav.items.branding.label} description={settingsMessages[locale].branding.description} />
       <LogoEditor org={org} canEdit={canEdit} />
+      <EmailFooterSettings enabled={settings.showEmailBranding} canEdit={canEdit} />
       <SignInMessageForm settings={settings} canEdit={canEdit} />
       <ThemeEditor org={org} saved={settings.theme} canEdit={canEdit} />
       <CustomCssForm settings={settings} disabled={customCssDisabled} canEdit={canEdit} />

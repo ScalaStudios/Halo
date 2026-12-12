@@ -6,7 +6,6 @@ import (
 	"io"
 	"mime"
 	"mime/multipart"
-	"mime/quotedprintable"
 	"net"
 	"net/mail"
 	"net/url"
@@ -40,6 +39,36 @@ func latest(t *testing.T, st *store.Store) store.OutboxMessage {
 	return messages[0]
 }
 
+func alternatives(t *testing.T, msg *mail.Message) map[string]string {
+	t.Helper()
+	mediaType, params, err := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	if err != nil || mediaType != "multipart/alternative" {
+		t.Fatalf("Content-Type: %q %v", msg.Header.Get("Content-Type"), err)
+	}
+	parts := map[string]string{}
+	reader := multipart.NewReader(msg.Body, params["boundary"])
+	for _, kind := range []string{"text/plain", "text/html"} {
+		p, err := reader.NextPart()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := p.Header.Get("Content-Type"); got != kind+"; charset=utf-8" {
+			t.Fatalf("got %q, want %s", got, kind)
+		}
+		body, err := io.ReadAll(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		parts[kind] = strings.ReplaceAll(string(body), "\r\n", "\n")
+	}
+	if _, err := reader.NextPart(); err != io.EOF {
+		t.Fatalf("expected exactly two parts, got %v", err)
+	}
+	return parts
+}
+
+const defaultFooter = "\n\nFernway Systems\nHalo by Scala Studios · https://github.com/ScalaStudios/Halo\n"
+
 func TestOutboxDeliversOverSMTP(t *testing.T) {
 	server := mailtest.Start(t, 0)
 	o, st := outbox(t, server)
@@ -63,8 +92,8 @@ func TestOutboxDeliversOverSMTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	for header, want := range map[string]string{
-		"From": `"Halo" <halo@fernway.example>`, "To": "<sam@example.com>", "Subject": "Set up your Halo account",
-		"Mime-Version": "1.0", "Content-Type": "text/plain; charset=utf-8", "Content-Transfer-Encoding": "quoted-printable",
+		"From": `"Halo" <halo@fernway.example>`, "To": "<sam@example.com>", "Subject": "Join Fernway Systems",
+		"Mime-Version": "1.0",
 	} {
 		if msg.Header.Get(header) != want {
 			t.Errorf("%s = %q, want %q", header, msg.Header.Get(header), want)
@@ -77,13 +106,13 @@ func TestOutboxDeliversOverSMTP(t *testing.T) {
 	if msg.Header.Get("Message-Id") != "<"+queued.ID+"@fernway.example>" {
 		t.Errorf("Message-ID = %q", msg.Header.Get("Message-Id"))
 	}
-	body, err := io.ReadAll(quotedprintable.NewReader(msg.Body))
-	if err != nil {
-		t.Fatal(err)
+	parts := alternatives(t, msg)
+	text, html := parts["text/plain"], parts["text/html"]
+	if html != queued.HTML || !strings.Contains(html, `href="https://auth.example.com/enroll?token=abc"`) || !strings.Contains(html, "Uma Patel invited you to Fernway Systems for access to your work apps.") || !strings.Contains(html, "background:#7132ef") {
+		t.Fatal("the HTML invitation must match the queued message and include the enrollment link")
 	}
-	text := strings.ReplaceAll(string(body), "\r\n", "\n")
-	if text != queued.Text || !strings.HasPrefix(text, "Hi Sam,\n\nUma Patel invited you") || !strings.Contains(text, "\nhttps://auth.example.com/enroll?token=abc\n") ||
-		!strings.Contains(text, "expires 11 October 2026, 14:02 UTC.") || !strings.HasSuffix(text, "\n\nHalo · Fernway Systems\n") {
+	if text != queued.Text || !strings.HasPrefix(text, "Hi Sam,\n\nUma Patel invited you to Fernway Systems for access to your work apps.") || !strings.Contains(text, "\nhttps://auth.example.com/enroll?token=abc\n") ||
+		!strings.Contains(text, "expires 11 October 2026, 14:02 UTC.") || !strings.HasSuffix(text, defaultFooter) {
 		t.Fatalf("body:\n%s", text)
 	}
 	if queued.SentAt == nil || queued.Attempts != 1 || queued.LastError != "" {
@@ -117,6 +146,14 @@ func TestOutboxRetriesWithBackoff(t *testing.T) {
 	step(5*time.Minute, 3, true)
 	if m := latest(t, st); m.LastError != "" || len(server.Deliveries()) != 1 {
 		t.Fatalf("after recovery: %+v, %d deliveries", m, len(server.Deliveries()))
+	}
+
+	msg, err := mail.ReadMessage(strings.NewReader(server.Deliveries()[0].Data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if html := alternatives(t, msg)["text/html"]; html == "" || html != latest(t, st).HTML {
+		t.Fatal("retry must deliver the original HTML")
 	}
 
 	server.Reject(100)
@@ -188,23 +225,7 @@ func TestWeeklyDigestGoesToSecurityAdminsOncePerWeek(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mediaType, params, err := mime.ParseMediaType(msg.Header.Get("Content-Type"))
-	if err != nil || mediaType != "multipart/alternative" {
-		t.Fatalf("Content-Type: %q %v", msg.Header.Get("Content-Type"), err)
-	}
-	parts := map[string]string{}
-	reader := multipart.NewReader(msg.Body, params["boundary"])
-	for {
-		p, err := reader.NextPart()
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		body, _ := io.ReadAll(p)
-		parts[strings.Split(p.Header.Get("Content-Type"), ";")[0]] = string(body)
-	}
+	parts := alternatives(t, msg)
 	if !strings.Contains(parts["text/plain"], "High-risk events             1") {
 		t.Fatalf("text part:\n%s", parts["text/plain"])
 	}
@@ -214,6 +235,9 @@ func TestWeeklyDigestGoesToSecurityAdminsOncePerWeek(t *testing.T) {
 		}
 	}
 	for _, part := range parts {
+		if strings.Count(part, "Halo by Scala Studios") != 1 || strings.Count(part, "https://github.com/ScalaStudios/Halo") != 1 {
+			t.Fatal("weekly digest must include the credit once in each format")
+		}
 		if !strings.Contains(part, "Turn on bot protection") || strings.Contains(part, "Give every administrator a passkey") || strings.Contains(part, "Require approval to grant global administrator") {
 			t.Fatalf("only new, undismissed recommendations:\n%s", part)
 		}

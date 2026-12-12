@@ -54,7 +54,7 @@ func TestInviteAndResetAreEmailed(t *testing.T) {
 	if !invite.Emailed || !reset.Emailed || len(got) != 2 {
 		t.Fatalf("emailed: invite %v, reset %v, %d deliveries", invite.Emailed, reset.Emailed, len(got))
 	}
-	for i, want := range []struct{ subject, link string }{{"Set up your Halo account", invite.EnrollURL}, {"Reset how you sign in to Halo", reset.EnrollURL}} {
+	for i, want := range []struct{ subject, link string }{{"Join Fernway Systems", invite.EnrollURL}, {"Reset how you sign in to Halo", reset.EnrollURL}} {
 		if got[i].To != "TO:<sam@example.com>" || !strings.Contains(got[i].Data, "Subject: "+want.subject) || !strings.Contains(got[i].Data, "token=") {
 			t.Errorf("delivery %d: %+v", i, got[i])
 		}

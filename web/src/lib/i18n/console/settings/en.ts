@@ -40,7 +40,14 @@ export const en = {
       "Fields Halo stores on each person next to their title and department, such as an employee number or a cost centre. Applications receive them through claim mappings and outbound SCIM.",
   },
   branding: {
-    description: "Your logo, colours and a short message on the pages people see when they sign in, set up a passkey or manage their account.",
+    description: "Choose how your organization appears on sign-in, setup and account pages and in emails.",
+  },
+  emailFooter: {
+    title: "Email footer",
+    description: "The credit links to Halo on GitHub. Your domain and contact address stay visible when you hide it.",
+    label: "Show “Halo by Scala Studios” in emails",
+    saved: "Email footer saved",
+    readOnly: "Only a global administrator can change the email footer.",
   },
   organization: {
     description: "The name and contact address people see when they sign in, the issuer URL your applications trust, and how long Halo keeps its logs.",
@@ -178,7 +185,7 @@ export const en = {
   },
   emailTemplates: {
     description:
-      "The subject and text of the emails Halo sends for invitations, resets, sign-in, access requests and security notices. Every email ends with Halo and your organization name.",
+      "Edit invitations, sign-in emails, access requests and security notices. Halo applies your logo and colors automatically and includes a plain-text copy.",
     previewFailed: "Halo could not reach the server to update the preview. Try again.",
     saved: "Email template saved",
     savedHint: (label: string) => `New ${label.toLowerCase()} emails use it within 30 seconds.`,
@@ -194,7 +201,8 @@ export const en = {
     required: "Required",
     example: "Example:",
     preview: "Preview",
-    previewNote: "Shown with the example values and your organization name. Changes apply when you save.",
+    plainText: "Plain text",
+    previewNote: "Preview uses sample data and your organization’s branding. Changes apply when you save.",
     save: "Save template",
     resetButton: "Reset to Halo's default",
     readOnly: "Only a global administrator can change email templates.",

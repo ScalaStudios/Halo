@@ -10,6 +10,7 @@ import { CopyField } from "@/components/ui/copy-field";
 import { CheckList, FieldError } from "@/components/policy/policy-form";
 import { joinList } from "@/components/policy/shared";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { useLocale, useMessages } from "@/lib/i18n/client";
 import { settingsMessages } from "@/lib/i18n/console/settings";
 import { languageNames, locales, type Locale } from "@/lib/i18n/locale";
@@ -76,6 +77,29 @@ export function OrganizationForm({ settings, defaultName, issuer, canEdit }: { s
             <ReadOnlyNote>{t.readOnly}</ReadOnlyNote>
           )}
         </form>
+      </CardBody>
+    </Card>
+  );
+}
+
+export function EmailFooterSettings({ enabled, canEdit }: { enabled: boolean; canEdit: boolean }) {
+  const { saving, failure, save } = useSaveSettings();
+  const { emailFooter: t, common } = useMessages(settingsMessages);
+
+  return (
+    <Card>
+      <CardHeader title={t.title} description={t.description} />
+      <CardBody className="flex flex-col gap-4">
+        <label className="flex w-fit items-center gap-3 text-body-sm text-fg" aria-busy={saving}>
+          <Checkbox
+            checked={enabled}
+            disabled={!canEdit || saving}
+            onChange={(event) => void save({ showEmailBranding: event.target.checked }, t.saved, common.everyServer)}
+          />
+          {t.label}
+          {saving ? <Spinner /> : null}
+        </label>
+        {canEdit ? <ActionError message={failure} /> : <ReadOnlyNote>{t.readOnly}</ReadOnlyNote>}
       </CardBody>
     </Card>
   );

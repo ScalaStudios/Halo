@@ -1,118 +1,143 @@
 <!doctype html>
-<html lang="{{.T.Lang}}">
+<html lang="{{.Lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
-<title>{{.T.Title}}</title>
+{{if .Brand.AutoDark}}<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">{{end}}
+<title>{{.Title}}</title>
 <style>
 @media (max-width: 480px) {
-  .pad { padding-left: 24px !important; padding-right: 24px !important; }
-  .tile { display: block !important; width: auto !important; margin-bottom: 12px; }
-  .gap { display: none !important; }
+  .outer { padding:16px 8px !important; }
+  .pad { padding:24px 20px !important; }
+  .title { font-size:24px !important; }
+  .code { font-size:28px !important; letter-spacing:4px !important; }
+  .action { width:100% !important; }
+  .tile { display:block !important; width:auto !important; margin-bottom:12px; }
+  .gap { display:none !important; }
 }
+{{if .Brand.AutoDark}}@media (prefers-color-scheme: dark) {
+  .canvas { background:#101015 !important; }
+  .surface { background:#1b1b24 !important; }
+  .edge { border-color:#363543 !important; }
+  .ink { color:#ffffff !important; }
+  .body { color:#dfddea !important; }
+  .note { color:#bcb9ca !important; }
+  .link { color:{{.Brand.DarkLink}} !important; }
+}{{end}}
 </style>
 </head>
-<body style="margin:0;padding:0;background:#f5f4f2;-webkit-font-smoothing:antialiased;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f5f4f2;">{{.Preheader}}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f5f4f2" style="background:#f5f4f2;">
-<tr><td align="center" style="padding:40px 16px;">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-
-<tr><td class="pad" bgcolor="#111111" style="background:#111111;border-radius:16px 16px 0 0;padding:32px 40px 40px;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-    <tr>
-      <td style="vertical-align:middle;">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-          <td style="vertical-align:middle;font-size:0;line-height:0;"><span style="display:inline-block;width:12px;height:12px;border:4px solid #fa7e26;border-radius:50%;"></span></td>
-          <td style="padding-left:10px;font-family:Archivo,'Helvetica Neue',Arial,sans-serif;font-size:20px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;">Halo</td>
-        </tr></table>
-      </td>
-      <td align="right" style="vertical-align:middle;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#a8a29b;">{{.T.Badge}}</td>
-    </tr>
-  </table>
-  <p style="margin:40px 0 8px;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#fdb07c;">{{.Range}}</p>
-  <h1 style="margin:0;font-family:Archivo,'Helvetica Neue',Arial,sans-serif;font-size:32px;line-height:1.12;font-weight:800;letter-spacing:-0.02em;color:#ffffff;">{{.Headline}}</h1>
-  <p style="margin:12px 0 0;font-size:15px;line-height:1.6;color:#d3d0cc;">{{.Hello}}</p>
+<body class="canvas" style="margin:0;padding:0;background:{{.Brand.Background}};-webkit-font-smoothing:antialiased;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">{{.Preheader}}</div>
+<table role="presentation" class="canvas" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;background:{{.Brand.Background}};">
+<tr><td class="outer" align="center" style="padding:32px 16px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;table-layout:fixed;word-wrap:break-word;overflow-wrap:anywhere;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<tr><td style="padding:0 4px 20px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+    {{if .Brand.Logo}}
+    <td width="44%" style="vertical-align:middle;"><img src="{{.Brand.Logo}}" alt="" height="36" style="display:block;max-width:100%;max-height:36px;object-fit:contain;object-position:left;"></td>
+    {{else}}
+    {{if .Brand.Base}}<td width="40"><img src="{{.Brand.Base}}/apple-icon.png" alt="" width="32" height="32" style="display:block;border-radius:8px;"></td>{{end}}
+    <td class="ink" style="font-size:22px;font-weight:750;letter-spacing:-0.8px;color:{{.Brand.OnBackground}};">Halo</td>
+    {{end}}
+    <td align="right" class="note" style="padding-left:12px;font-size:14px;font-weight:600;color:{{.Brand.OnBackground}};">{{.Brand.Organization}}</td>
+  </tr></table>
 </td></tr>
-
-<tr><td height="4" bgcolor="#fa7e26" style="height:4px;font-size:0;line-height:0;background:#fa7e26;background-image:linear-gradient(90deg,#fc4f1b,#fa7e26,#f7ad31);">&nbsp;</td></tr>
-
-<tr><td class="pad" bgcolor="#ffffff" style="background:#ffffff;padding:40px;">
+<tr><td class="surface edge" style="background:{{.Brand.Surface}};border:1px solid {{.Brand.Border}};border-radius:20px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;">
+{{if .Brand.Base}}<tr><td style="line-height:0;"><img src="{{.Brand.Base}}/brand/email-{{.Art}}.jpg" alt="" width="600" style="display:block;width:100%;height:auto;border-radius:19px 19px 0 0;"></td></tr>{{end}}
+<tr><td class="pad body" align="left" style="padding:36px 40px 40px;font-size:16px;line-height:1.55;color:{{.Brand.Body}};">
+  {{with .Digest}}<p style="margin:0 0 12px;font-size:13px;font-weight:600;">{{.T.Title}} &middot; {{.Range}}</p>{{end}}
+  <h1 class="title ink" style="margin:0;font-size:28px;font-weight:750;line-height:1.2;letter-spacing:-0.8px;color:{{.Brand.Text}};">{{.Title}}</h1>
+  {{range .Paragraphs}}
+    {{if .Lines}}
+    <p class="edge" style="margin:{{if .Note}}24px 0 0;padding-top:20px;border-top:1px solid {{$.Brand.Border}};font-size:14px;{{else if .Details}}20px 0 0;padding:16px 20px;border:1px solid {{$.Brand.Border}};border-radius:12px;font-size:15px;line-height:1.8;{{else}}16px 0 0;{{end}}">{{range $i, $line := .Lines}}{{if $i}}<br>{{end}}{{range $j, $span := $line}}{{if $j}}<a class="link" target="_blank" rel="noopener noreferrer" href="{{$.Link}}" style="color:{{$.Brand.Link}};word-break:break-all;">{{$.Link}}</a>{{end}}{{$span}}{{end}}{{end}}</p>
+    {{end}}
+    {{if .Code}}
+    <p class="code canvas edge" dir="ltr" style="margin:20px 0 0;padding:16px 8px;text-align:center;background:{{$.Brand.Background}};border:1px solid {{$.Brand.Border}};border-radius:12px;font-weight:700;font-size:36px;line-height:1.2;font-family:ui-monospace,'SFMono-Regular',Consolas,monospace;letter-spacing:8px;color:{{$.Brand.OnBackground}};"><span class="ink">{{.Code}}</span></p>
+    {{end}}
+    {{if .Button}}{{template "action" $}}{{end}}
+  {{end}}
+  {{with .Digest}}
+  <p style="margin:16px 0 28px;">{{.Hello}}</p>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
     <tr>
-      <td style="font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#78716a;">{{.T.Protection}}</td>
-      <td align="right"><a href="{{.RisksURL}}" style="font-size:13px;font-weight:600;color:#b85110;text-decoration:none;">{{.T.RisksLink}} &rarr;</a></td>
+      <td style="font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;">{{.T.Protection}}</td>
+      <td align="right"><a class="link" target="_blank" rel="noopener noreferrer" href="{{.RisksURL}}" style="font-size:13px;font-weight:600;color:{{$.Brand.Link}};text-decoration:underline;">{{.T.RisksLink}} &rarr;</a></td>
     </tr>
   </table>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;">
     {{range $i, $row := .Tiles}}{{if $i}}<tr class="gap"><td colspan="3" height="12" style="height:12px;font-size:0;line-height:0;">&nbsp;</td></tr>{{end}}
     <tr>
       {{range $j, $t := $row}}{{if $j}}<td class="gap" width="4%" style="width:4%;font-size:0;">&nbsp;</td>{{end}}
-      <td class="tile" width="48%" valign="top" bgcolor="#fafaf9" style="width:48%;background:#fafaf9;border:1px solid #e7e5e2;border-radius:12px;padding:20px;">
-        <p style="margin:0;font-size:13px;font-weight:500;color:#57534d;">{{$t.Label}}</p>
-        <p style="margin:8px 0 12px;font-family:Archivo,'Helvetica Neue',Arial,sans-serif;font-size:40px;line-height:1;font-weight:800;letter-spacing:-0.02em;color:#111111;">{{$t.Value}}</p>
-        <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:{{$t.Tone.Background}};color:{{$t.Tone.Text}};font-size:12px;font-weight:600;white-space:nowrap;">&#9679;&nbsp; {{$t.Note}}</span>
+      <td class="tile edge" width="48%" valign="top" style="width:48%;border:1px solid {{$.Brand.Border}};border-radius:12px;padding:20px;">
+        <p style="margin:0;font-size:13px;font-weight:500;">{{$t.Label}}</p>
+        <p style="margin:8px 0 12px;font-family:Archivo,'Helvetica Neue',Arial,sans-serif;font-size:40px;line-height:1;font-weight:800;letter-spacing:-0.02em;">{{$t.Value}}</p>
+        <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:{{$t.Tone.Background}};color:{{$t.Tone.Text}};font-size:12px;font-weight:600;">&#9679;&nbsp; {{$t.Note}}</span>
       </td>{{end}}
     </tr>{{end}}
   </table>
 
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:40px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:32px;">
     <tr>
-      <td style="font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#78716a;">{{.T.Privileged}}</td>
-      <td align="right"><a href="{{.RolesURL}}" style="font-size:13px;font-weight:600;color:#b85110;text-decoration:none;">{{.T.RolesLink}} &rarr;</a></td>
+      <td style="font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;">{{.T.Privileged}}</td>
+      <td align="right"><a class="link" target="_blank" rel="noopener noreferrer" href="{{.RolesURL}}" style="font-size:13px;font-weight:600;color:{{$.Brand.Link}};text-decoration:underline;">{{.T.RolesLink}} &rarr;</a></td>
     </tr>
   </table>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;border:1px solid #e7e5e2;border-radius:12px;">
-    <tr><td colspan="3" style="padding:16px 20px;border-bottom:1px solid #e7e5e2;font-size:14px;color:#57534d;">
-      <strong style="color:#111111;">{{.RolesAssigned}}</strong> {{.RolesAssignedLabel}}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="edge" style="margin-top:16px;border:1px solid {{$.Brand.Border}};border-radius:12px;">
+    <tr><td colspan="3" class="edge" style="padding:16px 20px;border-bottom:1px solid {{$.Brand.Border}};font-size:14px;">
+      <strong>{{.RolesAssigned}}</strong> {{.RolesAssignedLabel}}
     </td></tr>
     {{range .Roles}}
     <tr>
-      <td style="padding:14px 0 14px 20px;font-size:14px;font-weight:500;color:#111111;white-space:nowrap;">{{.Label}}</td>
+      <td style="padding:14px 0 14px 20px;font-size:14px;font-weight:500;">{{.Label}}</td>
       <td width="45%" style="width:45%;padding:14px 16px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-          <td width="{{.Width}}%" height="6" bgcolor="#fa7e26" style="height:6px;font-size:0;line-height:0;background:#fa7e26;border-radius:3px;">&nbsp;</td>
+          <td width="{{.Width}}%" height="6" style="height:6px;font-size:0;line-height:0;background:{{$.Brand.Accent}};border-radius:3px;">&nbsp;</td>
           {{if lt .Width 100}}<td height="6" style="height:6px;font-size:0;line-height:0;">&nbsp;</td>{{end}}
         </tr></table>
       </td>
-      <td align="right" style="padding:14px 20px 14px 0;font-size:14px;font-weight:700;color:#111111;">{{.Members}}</td>
+      <td align="right" style="padding:14px 20px 14px 0;font-size:14px;font-weight:700;">{{.Members}}</td>
     </tr>{{else}}
-    <tr><td colspan="3" style="padding:16px 20px;font-size:14px;color:#78716a;">{{.T.Nobody}}</td></tr>
+    <tr><td colspan="3" style="padding:16px 20px;font-size:14px;">{{.T.Nobody}}</td></tr>
     {{end}}
   </table>
 
   {{if .Recommendations}}
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:40px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:32px;">
     <tr>
-      <td style="font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#78716a;">{{.T.Fresh}}</td>
-      <td align="right"><a href="{{.RecommendationsURL}}" style="font-size:13px;font-weight:600;color:#b85110;text-decoration:none;">{{.T.FreshLink}} &rarr;</a></td>
+      <td style="font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;">{{.T.Fresh}}</td>
+      <td align="right"><a class="link" target="_blank" rel="noopener noreferrer" href="{{.RecommendationsURL}}" style="font-size:13px;font-weight:600;color:{{$.Brand.Link}};text-decoration:underline;">{{.T.FreshLink}} &rarr;</a></td>
     </tr>
   </table>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;border:1px solid #e7e5e2;border-radius:12px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="edge" style="margin-top:16px;border:1px solid {{$.Brand.Border}};border-radius:12px;">
     {{range $i, $c := .Recommendations}}
-    <tr><td style="padding:16px 20px;{{if $i}}border-top:1px solid #e7e5e2;{{end}}">
-      <p style="margin:0;font-size:14px;font-weight:600;color:#111111;">{{$c.Title}}</p>
-      <p style="margin:4px 0 0;font-size:14px;line-height:1.5;color:#57534d;">{{$c.Detail}}</p>
+    <tr><td class="edge" style="padding:16px 20px;{{if $i}}border-top:1px solid {{$.Brand.Border}};{{end}}">
+      <p style="margin:0;font-size:14px;font-weight:600;">{{$c.Title}}</p>
+      <p style="margin:4px 0 0;font-size:14px;line-height:1.5;">{{$c.Detail}}</p>
     </td></tr>{{end}}
   </table>
   {{end}}
 
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:40px;"><tr>
-    <td bgcolor="#fa7e26" style="background:#fa7e26;border-radius:8px;">
-      <a href="{{.ConsoleURL}}" style="display:inline-block;padding:14px 24px;font-size:15px;font-weight:700;color:#111111;text-decoration:none;">{{.T.Console}}</a>
-    </td>
-  </tr></table>
+  {{template "action" $}}
+  {{end}}
 </td></tr>
-
-<tr><td class="pad" bgcolor="#fafaf9" style="background:#fafaf9;border-top:1px solid #e7e5e2;border-radius:0 0 16px 16px;padding:24px 40px;font-size:12px;line-height:1.6;color:#78716a;">
-  Halo · {{.Organization}}<br>
-  {{.T.Footer}}
+</table>
 </td></tr>
-
+<tr><td align="center" class="note" style="padding:20px 12px 0;font-size:13px;line-height:1.6;color:{{.Brand.OnBackground}};">
+  {{.Brand.Host}}{{if .Brand.Contact}}{{if .Brand.Host}} &middot; {{end}}<a class="note" target="_blank" rel="noopener noreferrer" style="color:{{.Brand.OnBackground}};" href="mailto:{{.Brand.Contact}}">{{.Brand.Contact}}</a>{{end}}
+  {{with .Digest}}<br>{{.T.Footer}}{{end}}
+  {{with .Brand.CreditURL}}<div style="padding-top:4px;font-size:12px;line-height:20px;"><a class="note" target="_blank" rel="noopener noreferrer" style="color:{{$.Brand.OnBackground}};text-decoration:underline;text-underline-offset:2px;" href="{{.}}">Halo by Scala Studios</a></div>{{end}}
+</td></tr>
 </table>
 </td></tr>
 </table>
 </body>
 </html>
+{{define "action"}}
+<table role="presentation" class="action" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 4px;"><tr>
+  <td align="center" bgcolor="{{.Brand.Accent}}" style="background:{{.Brand.Accent}};border-radius:12px;mso-padding-alt:12px 24px;">
+    <a target="_blank" rel="noopener noreferrer" href="{{.Link}}" style="display:block;padding:12px 24px;font-size:16px;font-weight:700;line-height:24px;color:{{.Brand.OnAccent}};text-decoration:none;">{{.Action}} &nbsp;&rarr;</a>
+  </td>
+</tr></table>
+{{end}}

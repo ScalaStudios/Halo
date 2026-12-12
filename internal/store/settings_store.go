@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"sync"
 	"time"
@@ -41,6 +42,7 @@ type Settings struct {
 	Theme                Theme    `json:"theme"`
 	CustomCSS            string   `json:"customCss"`
 	ConsoleBranding      bool     `json:"consoleBranding"`
+	ShowEmailBranding    bool     `json:"showEmailBranding"`
 	SessionHours         int      `json:"sessionHours"`
 	LockoutThreshold     int      `json:"lockoutThreshold"`
 	LockoutMinutes       int      `json:"lockoutMinutes"`
@@ -127,6 +129,7 @@ type AuthenticatorRule struct {
 }
 
 var DefaultSettings = Settings{
+	ShowEmailBranding:    true,
 	SessionHours:         int(SessionLifetime / time.Hour),
 	LockoutThreshold:     5,
 	LockoutMinutes:       15,
@@ -338,13 +341,17 @@ func (s *Store) Logo(ctx context.Context) (Logo, error) {
 	return l, notFound(err)
 }
 
-func (s *Store) LogoUpdatedAt(ctx context.Context) (*time.Time, error) {
+func (s *Store) LogoURL(ctx context.Context) (*string, error) {
 	var at time.Time
 	err := s.db.QueryRow(ctx, `select updated_at from branding_logo`).Scan(&at)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
-	return &at, err
+	if err != nil {
+		return nil, err
+	}
+	url := fmt.Sprintf("/api/v1/branding/logo?v=%d", at.Unix())
+	return &url, nil
 }
 
 func (s *Store) SetLogo(ctx context.Context, contentType string, data []byte) error {

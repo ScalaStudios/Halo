@@ -18,9 +18,9 @@ import (
 )
 
 //go:embed digest.html
-var digestHTML string
+var emailHTML string
 
-var digestTemplate = template.Must(template.New("digest").Parse(digestHTML))
+var emailTemplate = template.Must(template.New("email").Parse(emailHTML))
 
 type tone struct{ Background, Text template.CSS }
 
@@ -52,7 +52,7 @@ func plural(n int, one, many string) string {
 }
 
 type digestCopy struct {
-	Lang, Title, Badge, Protection, RisksLink, Privileged, RolesLink, Nobody, Fresh, FreshLink, Console, Footer string
+	Lang, Title, Protection, RisksLink, Privileged, RolesLink, Nobody, Fresh, FreshLink, Console, Footer string
 
 	subject, hello, helloName, summary, intro, introName           string
 	riskEvents, highRisk, riskyPeople, failed, stillOpen, openTile string
@@ -66,7 +66,7 @@ type digestCopy struct {
 
 var digestCopies = map[string]digestCopy{
 	"en": {
-		Lang: "en", Title: "Weekly security digest", Badge: "Weekly digest", Protection: "Identity protection", RisksLink: "Risk events", Privileged: "Privileged roles", RolesLink: "Roles",
+		Lang: "en", Title: "Weekly security digest", Protection: "Identity protection", RisksLink: "Risk events", Privileged: "Privileged roles", RolesLink: "Roles",
 		Nobody: "Nobody holds an administrative role.", Fresh: "New security recommendations", FreshLink: "Recommendations", Console: "Open the console",
 		Footer:  "You get this email because you are a Global or Security administrator.",
 		subject: "Your weekly Halo security digest", hello: "Hi there, here is what happened in %s this week.", helloName: "Hi %s, here is what happened in %s this week.",
@@ -86,7 +86,7 @@ var digestCopies = map[string]digestCopy{
 		},
 	},
 	"es": {
-		Lang: "es", Title: "Resumen semanal de seguridad", Badge: "Resumen semanal", Protection: "Protección de la identidad", RisksLink: "Eventos de riesgo", Privileged: "Roles con privilegios", RolesLink: "Roles",
+		Lang: "es", Title: "Resumen semanal de seguridad", Protection: "Protección de la identidad", RisksLink: "Eventos de riesgo", Privileged: "Roles con privilegios", RolesLink: "Roles",
 		Nobody: "Nadie tiene un rol de administración.", Fresh: "Nuevas recomendaciones de seguridad", FreshLink: "Recomendaciones", Console: "Abrir la consola",
 		Footer:  "Recibes este correo porque eres administrador global o de seguridad.",
 		subject: "Tu resumen semanal de seguridad de Halo", hello: "Hola, esto es lo que pasó en %s esta semana.", helloName: "Hola, %s: esto es lo que pasó en %s esta semana.",
@@ -114,7 +114,8 @@ var digestCopies = map[string]digestCopy{
 	},
 }
 
-func WeeklyDigest(to, name, organization, locale string, d store.Digest, fresh []posture.Check, base string) (Message, error) {
+func weeklyDigest(to, name, locale string, d store.Digest, fresh []posture.Check, b brand) (Message, error) {
+	organization, base := b.Organization, b.Base
 	c := digestCopies[locale]
 	count := func(n int, words [2]string) string { return plural(n, words[0], words[1]) }
 	var text strings.Builder
@@ -180,28 +181,27 @@ func WeeklyDigest(to, name, organization, locale string, d store.Digest, fresh [
 	for i, r := range d.Roles {
 		roles[i] = roleRow{c.roles[r.Role], r.Members, max(4, r.Members*100/d.Roles[0].Members)}
 	}
-	var html strings.Builder
-	err := digestTemplate.Execute(&html, map[string]any{
-		"T":            c,
-		"Preheader":    fmt.Sprintf(c.preheader, count(d.RiskEvents, c.newRisks), count(d.RolesAssigned, c.assignments)),
-		"Range":        period,
-		"Headline":     headline,
-		"Hello":        hello,
-		"Organization": organization,
-		"Tiles": [][]tile{
-			{{c.riskEvents, d.RiskEvents, riskNote, riskTone}, people},
-			{{c.failed, d.FailedSignIns, c.lastWeek, neutral}, open},
+	view := emailView{
+		Brand: b, Lang: c.Lang, Title: headline, Art: "security", Link: base + "/admin", Action: c.Console,
+		Preheader: fmt.Sprintf(c.preheader, count(d.RiskEvents, c.newRisks), count(d.RolesAssigned, c.assignments)),
+		Digest: map[string]any{
+			"T":     c,
+			"Range": period,
+			"Hello": hello,
+			"Tiles": [][]tile{
+				{{c.riskEvents, d.RiskEvents, riskNote, riskTone}, people},
+				{{c.failed, d.FailedSignIns, c.lastWeek, neutral}, open},
+			},
+			"RolesAssigned":      d.RolesAssigned,
+			"RolesAssignedLabel": assigned,
+			"Roles":              roles,
+			"RisksURL":           base + "/admin/risk",
+			"RolesURL":           base + "/admin/roles",
+			"Recommendations":    fresh,
+			"RecommendationsURL": base + "/admin/recommendations",
 		},
-		"RolesAssigned":      d.RolesAssigned,
-		"RolesAssignedLabel": assigned,
-		"Roles":              roles,
-		"RisksURL":           base + "/admin/risk",
-		"RolesURL":           base + "/admin/roles",
-		"Recommendations":    fresh,
-		"RecommendationsURL": base + "/admin/recommendations",
-		"ConsoleURL":         base + "/admin",
-	})
-	return Message{To: to, Subject: c.subject, Text: text.String(), HTML: html.String()}, err
+	}
+	return view.render(Message{To: to, Subject: c.subject, Text: text.String()})
 }
 
 func SendWeeklyDigest(ctx context.Context, m Mailer, cfg config.Config, st *store.Store) error {
@@ -227,18 +227,18 @@ func SendWeeklyDigest(ctx context.Context, m Mailer, cfg config.Config, st *stor
 		return err
 	}
 	fresh := slices.DeleteFunc(open, func(c posture.Check) bool { return slices.Contains(reported, c.ID) })
-	org := organization(ctx, cfg, st)
 	settings, err := st.Settings(ctx)
 	if err != nil {
 		return err
 	}
+	b := branding(ctx, cfg, st, settings)
 	var failed []error
 	for _, u := range d.Recipients {
 		locale := cmp.Or(settings.Locale, "en")
 		if u.Locale != nil {
 			locale = *u.Locale
 		}
-		msg, err := WeeklyDigest(u.Email, u.Name, org, locale, d, fresh, cfg.Issuer())
+		msg, err := weeklyDigest(u.Email, u.Name, locale, d, fresh, b)
 		if err == nil {
 			err = m.Send(ctx, msg)
 		}

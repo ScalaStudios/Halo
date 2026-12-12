@@ -19,6 +19,7 @@ export type Settings = {
   theme: Theme;
   customCss: string;
   consoleBranding: boolean;
+  showEmailBranding: boolean;
   sessionHours: number;
   lockoutThreshold: number;
   lockoutMinutes: number;

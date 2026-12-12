@@ -41,7 +41,14 @@ export const es: typeof en = {
       "Campos que Halo guarda de cada persona junto a su cargo y departamento, como un número de empleado o un centro de coste. Las aplicaciones los reciben mediante asignaciones de claims y SCIM saliente.",
   },
   branding: {
-    description: "Tu logotipo, tus colores y un mensaje breve en las páginas que ven las personas al iniciar sesión, configurar una clave de acceso o gestionar su cuenta.",
+    description: "Elige cómo se presenta tu organización en las páginas de inicio de sesión, configuración y cuenta, y en los correos.",
+  },
+  emailFooter: {
+    title: "Pie de los correos",
+    description: "El enlace lleva al repositorio de Halo en GitHub. Si lo ocultas, tu dominio y tu dirección de contacto seguirán visibles.",
+    label: "Mostrar «Halo by Scala Studios» en los correos",
+    saved: "Pie de los correos guardado",
+    readOnly: "Solo un administrador global puede cambiar el pie de los correos.",
   },
   organization: {
     description: "El nombre y la dirección de contacto que ven las personas al iniciar sesión, la URL del emisor en la que confían tus aplicaciones y cuánto tiempo guarda Halo sus registros.",
@@ -183,7 +190,7 @@ export const es: typeof en = {
   },
   emailTemplates: {
     description:
-      "El asunto y el texto de los correos que envía Halo para invitaciones, restablecimientos, inicios de sesión, solicitudes de acceso y avisos de seguridad. Todos los correos terminan con Halo y el nombre de tu organización.",
+      "Edita las invitaciones, los correos de inicio de sesión, las solicitudes de acceso y los avisos de seguridad. Halo aplica tu logotipo y colores e incluye una copia en texto sin formato.",
     previewFailed: "Halo no pudo conectarse al servidor para actualizar la vista previa. Vuelve a intentarlo.",
     saved: "Plantilla de correo guardada",
     savedHint: (label: string) => `Los nuevos correos de «${label}» la usan en menos de 30 segundos.`,
@@ -199,7 +206,8 @@ export const es: typeof en = {
     required: "Obligatoria",
     example: "Ejemplo:",
     preview: "Vista previa",
-    previewNote: "Se muestra con los valores de ejemplo y el nombre de tu organización. Los cambios se aplican al guardar.",
+    plainText: "Texto sin formato",
+    previewNote: "La vista previa usa datos de ejemplo y la imagen de tu organización. Los cambios se aplican al guardar.",
     save: "Guardar plantilla",
     resetButton: "Restablecer la versión de Halo",
     readOnly: "Solo un administrador global puede cambiar las plantillas de correo.",

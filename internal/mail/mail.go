@@ -63,49 +63,45 @@ func (o *Outbox) Configured() bool {
 	return o.cfg.SMTP.Configured()
 }
 
-func organization(ctx context.Context, cfg config.Config, st *store.Store) string {
-	if settings, err := st.Settings(ctx); err == nil && settings.OrganizationName != "" {
-		return settings.OrganizationName
-	}
-	return cfg.Organization
-}
-
-func footer(org string) string {
-	return "\n\nHalo · " + org + "\n"
-}
-
-func (o *Outbox) localise(ctx context.Context, m Message, org string) Message {
-	t, ok := Lookup(m.kind)
-	if !ok {
-		return m
-	}
-	settings, _ := o.st.Settings(ctx)
+func (o *Outbox) localise(ctx context.Context, m Message, settings store.Settings) Message {
 	locale := cmp.Or(settings.Locale, "en")
+	brand := branding(ctx, o.cfg, o.st, settings)
+	t, ok := Lookup(m.kind)
+	content, custom := settings.EmailTemplates[m.kind]
+	if !ok {
+		t, ok = lookup(emergencyTemplates, m.kind)
+		custom = false
+	}
+	if !ok {
+		return renderMessage(m, brand, locale, nil)
+	}
 	if chosen, err := o.st.LocaleFor(ctx, cmp.Or(m.lookup, m.To)); err != nil {
 		slog.WarnContext(ctx, "email sent in the organization's language", "template", m.kind, "error", err)
 	} else if chosen != nil {
 		locale = *chosen
 	}
 	vars := values(m.vars, locale)
-	vars["Organization"] = org
-	if custom, ok := settings.EmailTemplates[m.kind]; ok {
-		subject, text, err := t.Render(custom, vars)
-		if err == nil {
-			m.Subject, m.Text = subject, text
-			return m
-		}
-		slog.WarnContext(ctx, "custom email template not used, sent Halo's default", "template", m.kind, "error", err)
+	vars["Organization"] = brand.Organization
+	if !custom {
+		content = t.DefaultFor(locale)
 	}
-	if subject, text, err := t.Render(t.defaults(locale), vars); err == nil {
+	subject, text, err := t.Render(content, vars)
+	if err != nil && custom {
+		slog.WarnContext(ctx, "custom email template not used, sent Halo's default", "template", m.kind, "error", err)
+		subject, text, err = t.Render(t.DefaultFor(locale), vars)
+	}
+	if err == nil {
 		m.Subject, m.Text = subject, text
 	}
-	return m
+	return renderMessage(m, brand, locale, vars)
 }
 
 func (o *Outbox) Send(ctx context.Context, m Message) error {
-	org := organization(ctx, o.cfg, o.st)
-	m = o.localise(ctx, m, org)
-	msg, err := o.st.QueueMail(ctx, m.To, m.Subject, m.Text+footer(org), m.HTML, o.Configured())
+	if m.HTML == "" {
+		settings, _ := o.st.Settings(ctx)
+		m = o.localise(ctx, m, settings)
+	}
+	msg, err := o.st.QueueMail(ctx, m.To, m.Subject, m.Text, m.HTML, o.Configured())
 	if err != nil {
 		return err
 	}

@@ -17,7 +17,7 @@ import { settingsMessages } from "@/lib/i18n/console/settings";
 import type { EmailTemplate } from "@/lib/settings-types";
 import { ReadOnlyNote } from "./shared";
 
-type Preview = { subject: string; text: string };
+type Preview = { subject: string; text: string; html?: string };
 
 export function EmailTemplateEditor({ template, canEdit }: { template: EmailTemplate; canEdit: boolean }) {
   const { pending, run, errorFor, toast } = useMutation();
@@ -28,6 +28,7 @@ export function EmailTemplateEditor({ template, canEdit }: { template: EmailTemp
   const [subject, setSubject] = useState(saved.subject);
   const [body, setBody] = useState(saved.body);
   const [preview, setPreview] = useState<Preview>();
+  const [plainText, setPlainText] = useState(false);
   const [problem, setProblem] = useState<string>();
   const [previewing, setPreviewing] = useState(true);
   const latest = useRef(0);
@@ -125,27 +126,45 @@ export function EmailTemplateEditor({ template, canEdit }: { template: EmailTemp
               </section>
             </div>
             <figure className="flex min-w-0 flex-col gap-2">
-              <div aria-busy={previewing} className="flex flex-col gap-4 rounded-lg border border-border bg-sunken p-6">
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-label text-fg-3">{t.preview}</span>
-                  {previewing ? <Spinner /> : null}
+              <div aria-busy={previewing} className="flex flex-col overflow-hidden rounded-lg border border-border bg-sunken">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+                  <span className="flex items-center gap-2 text-label text-fg-3">
+                    {t.preview}
+                    {previewing ? <Spinner /> : null}
+                  </span>
+                  {preview?.html ? (
+                    <div className="flex gap-1" role="group" aria-label={t.preview}>
+                      <Button size="sm" variant={plainText ? "quiet" : "ghost"} aria-pressed={!plainText} onClick={() => setPlainText(false)}>
+                        HTML
+                      </Button>
+                      <Button size="sm" variant={plainText ? "ghost" : "quiet"} aria-pressed={plainText} onClick={() => setPlainText(true)}>
+                        {t.plainText}
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
                 <div>
                   <div aria-live="polite">
                     {problem ? (
-                      <p className="mb-4 flex items-start gap-2 text-body-sm text-danger">
+                      <p className="flex items-start gap-2 p-4 text-body-sm text-danger">
                         <CircleAlert aria-hidden="true" size={16} strokeWidth={1.75} className="mt-0.5 shrink-0" />
                         {problem}
                       </p>
                     ) : null}
                   </div>
                   {preview ? (
-                    <div className={cn("flex flex-col gap-3", problem && "opacity-45")}>
-                      <p className="text-h4 text-fg [overflow-wrap:anywhere]">{preview.subject}</p>
-                      <p className="text-body-sm whitespace-pre-wrap text-fg-2 [overflow-wrap:anywhere]">{preview.text}</p>
+                    <div className={cn(problem && "opacity-45")}>
+                      {preview.html && !plainText ? (
+                        <iframe title={t.preview} sandbox="" referrerPolicy="no-referrer" srcDoc={preview.html} className="block h-[44rem] w-full border-0" />
+                      ) : (
+                        <div className="flex flex-col gap-3 p-6 [overflow-wrap:anywhere]">
+                          <p className="text-h4 text-fg">{preview.subject}</p>
+                          <p className="text-body-sm whitespace-pre-wrap text-fg-2">{preview.text}</p>
+                        </div>
+                      )}
                     </div>
                   ) : (
-                    <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-3 p-6">
                       <Skeleton className="h-6 w-2/3 rounded-md" />
                       <Skeleton className="h-32 w-full rounded-md" />
                     </div>

@@ -7025,7 +7025,7 @@ paths:
       tags: [Settings]
       operationId: updateSettings
       summary: Change organization settings
-      description: 'Roles: security administrator. Only a global administrator can change `organizationName`, `contactEmail`, `locale`, `signInMessage`, `theme`, `customCss`, `consoleBranding`, `approvalActions`, `emergencyAccessIds`, `impersonationGroupIds` and `featuresOff`. Send only the fields to change. Token lifetimes apply to applications created afterwards.'
+      description: 'Roles: security administrator. Only a global administrator can change `organizationName`, `contactEmail`, `locale`, `signInMessage`, `theme`, `customCss`, `consoleBranding`, `showEmailBranding`, `approvalActions`, `emergencyAccessIds`, `impersonationGroupIds` and `featuresOff`. Send only the fields to change. Token lifetimes apply to applications created afterwards.'
       requestBody:
         required: true
         content:
@@ -7209,10 +7209,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [subject, text]
+                required: [subject, text, html]
                 properties:
                   subject: {type: string}
                   text: {type: string}
+                  html: {type: string}
         '400': {$ref: '#/components/responses/BadJSON'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -10950,6 +10951,7 @@ components:
         theme: {$ref: '#/components/schemas/Theme'}
         customCss: {type: string, description: 'At most 32 KB, without `</`. Added after Halo''s stylesheet on the sign-in, setup and account pages.'}
         consoleBranding: {type: boolean, default: false, description: 'Also use `theme` and `customCss` in the admin console.'}
+        showEmailBranding: {type: boolean, default: true}
         sessionHours: {type: integer, minimum: 1, maximum: 72, default: 12}
         lockoutThreshold: {type: integer, minimum: 3, maximum: 20, default: 5}
         lockoutMinutes: {type: integer, minimum: 5, maximum: 1440, default: 15}

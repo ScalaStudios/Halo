@@ -11,6 +11,8 @@ import (
 
 type phrase map[string]string
 
+const dateFormat = "2 January 2006, 15:04 UTC"
+
 var months = [...]string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"}
 
 var riskResponses = map[string]phrase{
@@ -34,7 +36,7 @@ func when(t time.Time, locale string) string {
 	if locale == "es" {
 		return fmt.Sprintf("%d de %s de %d, %s", t.Day(), months[t.Month()-1], t.Year(), t.Format("15:04 UTC"))
 	}
-	return t.Format("2 January 2006, 15:04 UTC")
+	return t.Format(dateFormat)
 }
 
 func values(vars map[string]any, locale string) map[string]string {
@@ -163,6 +165,14 @@ func AccountLocked(to, name string, attempts int, until time.Time, link string) 
 
 func AccountLockedAdmin(to, person, personEmail string, attempts int, until time.Time, link string) Message {
 	return build("account_locked_admin", to, map[string]any{"Person": person, "PersonEmail": personEmail, "Attempts": strconv.Itoa(attempts), "Until": until, "Link": link})
+}
+
+func EmergencySignIn(actor store.User, ip, link string) Message {
+	return build("emergency_sign_in", "", map[string]any{"Administrator": actor.Name, "Email": actor.Email, "IP": ip, "Link": link})
+}
+
+func EmergencyBypass(actor store.User, change, link string) Message {
+	return build("emergency_bypass", "", map[string]any{"Administrator": actor.Name, "Email": actor.Email, "Change": change, "Link": link})
 }
 
 func Impersonation(to, name, admin, purpose, link string, until time.Time) Message {

@@ -54,6 +54,7 @@ var fields = []struct {
 	{"theme", "colours", true},
 	{"customCss", "custom CSS", true},
 	{"consoleBranding", "branding in the console", true},
+	{"showEmailBranding", "email footer branding", true},
 	{"sessionHours", "session lifetime", false},
 	{"lockoutThreshold", "lockout threshold", false},
 	{"lockoutMinutes", "lockout window", false},
@@ -177,11 +178,7 @@ func (h *handler) organization(ctx context.Context) (Org, error) {
 	if !h.cfg.NoCustomCSS {
 		org.CustomCSS = s.CustomCSS
 	}
-	updated, err := h.st.LogoUpdatedAt(ctx)
-	if updated != nil {
-		url := fmt.Sprintf("/api/v1/branding/logo?v=%d", updated.Unix())
-		org.LogoURL = &url
-	}
+	org.LogoURL, err = h.st.LogoURL(ctx)
 	return org, err
 }
 

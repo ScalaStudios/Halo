@@ -5,9 +5,12 @@ import "halo/internal/store"
 const saludo = "Hola{{if .Name}}, {{.Name}}{{end}}:\n\n"
 
 var translations = map[string]map[string]store.EmailTemplate{"es": {
-	"invite": {Subject: "Configura tu cuenta de Halo", Body: saludo +
-		"{{.Administrator}} te invitó a Halo, donde inicias sesión en tus aplicaciones de trabajo con una clave de acceso en lugar de una contraseña.\n\n" +
-		"Configura tu clave de acceso con este enlace:\n\n{{.Link}}\n\n" +
+	"emergency_sign_in": {Subject: "{{.Administrator}} inició sesión con una cuenta de emergencia",
+		Body: "{{.Administrator}} ({{.Email}}) inició sesión en Halo con una cuenta de emergencia desde {{.IP}}. Las políticas de acceso no bloquean estas cuentas. Úsalas solo cuando nadie más pueda iniciar sesión.\n\nSi no esperabas este inicio de sesión, revisa el registro ahora: {{.Link}}"},
+	"emergency_bypass": {Subject: "{{.Administrator}} omitió la aprobación con una cuenta de emergencia",
+		Body: "{{.Administrator}} ({{.Email}}) usó una cuenta de emergencia para realizar un cambio que normalmente requiere la aprobación de otro administrador global:\n\n{{.Change}}\n\nSi no esperabas este cambio, revisa el registro de auditoría ahora: {{.Link}}"},
+	"invite": {Subject: "{{if .Organization}}Únete a {{.Organization}}{{else}}Configura tu cuenta{{end}}", Body: saludo +
+		"{{if .Administrator}}{{.Administrator}}{{else}}Un administrador{{end}} te invitó a {{if .Organization}}{{.Organization}} para que puedas usar tus aplicaciones de trabajo{{else}}configurar tu cuenta{{end}}. Crea una clave de acceso para iniciar sesión sin contraseña.\n\n{{.Link}}\n\n" +
 		"El enlace funciona una vez y caduca el {{.Expires}}. Si no esperabas esta invitación, puedes ignorar este correo."},
 	"reset": {Subject: "Restablece cómo inicias sesión en Halo", Body: saludo +
 		"{{.Administrator}} restableció cómo inicias sesión en Halo. Tus claves de acceso, llaves de seguridad, aplicaciones de autenticación y códigos de recuperación ya no funcionan, y se cerraron todas tus sesiones.\n\n" +

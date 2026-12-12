@@ -1,6 +1,7 @@
 package mail
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"text/template"
 	"text/template/parse"
+	"time"
 	"unicode/utf8"
 
 	"halo/internal/config"
@@ -34,6 +36,7 @@ var variables = map[string]Variable{
 	"Name":           {"Name", "The person's first name. Empty when Halo doesn't know it.", "Ada"},
 	"Organization":   {"Organization", "Your organization's name.", "Fernway Systems"},
 	"Administrator":  {"Administrator", "The administrator who sent the email.", "Grace Hopper"},
+	"Email":          {"Email", "The emergency access account's email address.", "grace@example.com"},
 	"Link":           {"Link", "The link the person opens.", "https://halo.example.com/2f9c4e"},
 	"Expires":        {"Expires", "When the link, pass or guest access stops working.", "4 March 2026, 14:00 UTC"},
 	"Application":    {"Application", "The application the person is signing in to. Empty when they sign in to Halo itself.", "Grafana"},
@@ -60,6 +63,7 @@ var variables = map[string]Variable{
 	"Until":          {"Until", "When the lock or the impersonation ends.", "4 March 2026, 14:00 UTC"},
 	"Person":         {"Person", "The person whose account was locked.", "Sam Lee"},
 	"PersonEmail":    {"PersonEmail", "The email address of the person whose account was locked.", "sam@example.com"},
+	"Change":         {"Change", "The change made using emergency access.", "Turn on sign-in with passwords (Password)"},
 	"Purpose":        {"Purpose", "What the administrator is helping with.", "Can't open Grafana"},
 	"Risk":           {"Risk", "What made the sign-in risky.", "203.0.113.24 is in the risky network “Tor exit nodes”."},
 	"Response":       {"Response", "What Halo did about it. Empty when it only tells the person.", "Halo ended your sessions, so you need to sign in again."},
@@ -79,9 +83,8 @@ var Templates = []Template{
 	{
 		Kind: "invite", Label: "Invitation", Description: "Sent when an administrator invites someone to set up their account.", Required: "Link",
 		Variables: uses("Name", "Administrator", "Link", "Expires", "Organization"),
-		Default: store.EmailTemplate{Subject: "Set up your Halo account", Body: greetingLine +
-			"{{.Administrator}} invited you to Halo, where you sign in to your work applications with a passkey instead of a password.\n\n" +
-			"Set up your passkey with this link:\n\n{{.Link}}\n\n" +
+		Default: store.EmailTemplate{Subject: "{{if .Organization}}Join {{.Organization}}{{else}}Set up your account{{end}}", Body: greetingLine +
+			"{{if .Administrator}}{{.Administrator}}{{else}}An administrator{{end}} invited you to {{if .Organization}}{{.Organization}} for access to your work apps{{else}}set up your account{{end}}. Create a passkey to sign in without a password.\n\n{{.Link}}\n\n" +
 			"The link works once and expires {{.Expires}}. If you weren't expecting an invitation, you can ignore this email."},
 	},
 	{
@@ -222,12 +225,31 @@ var Templates = []Template{
 	},
 }
 
+var emergencyTemplates = []Template{
+	{
+		Kind: "emergency_sign_in", Variables: uses("Administrator", "Email", "IP", "Link"),
+		Default: store.EmailTemplate{Subject: "{{.Administrator}} signed in with an emergency access account",
+			Body: "{{.Administrator}} ({{.Email}}) signed in to Halo with an emergency access account from {{.IP}}. Access policies don't block emergency access accounts, so use them only when no one else can sign in.\n\nIf you did not expect this, check the sign-in log now: {{.Link}}"},
+	},
+	{
+		Kind: "emergency_bypass", Variables: uses("Administrator", "Email", "Change", "Link"),
+		Default: store.EmailTemplate{Subject: "{{.Administrator}} skipped approval with an emergency access account",
+			Body: "{{.Administrator}} ({{.Email}}) used an emergency access account to make a change that normally needs approval from a second global administrator:\n\n{{.Change}}\n\nIf you did not expect this, check the audit log now: {{.Link}}"},
+	},
+}
+
+var deliveryTemplates = slices.Concat(Templates, emergencyTemplates)
+
 func Lookup(kind string) (Template, bool) {
-	i := slices.IndexFunc(Templates, func(t Template) bool { return t.Kind == kind })
+	return lookup(Templates, kind)
+}
+
+func lookup(list []Template, kind string) (Template, bool) {
+	i := slices.IndexFunc(list, func(t Template) bool { return t.Kind == kind })
 	if i < 0 {
 		return Template{}, false
 	}
-	return Templates[i], true
+	return list[i], true
 }
 
 func (t Template) Render(custom store.EmailTemplate, vars map[string]string) (string, string, error) {
@@ -327,13 +349,26 @@ func (t Template) Validate(custom store.EmailTemplate) error {
 
 func Preview(ctx context.Context, cfg config.Config, st *store.Store, t Template, custom store.EmailTemplate) (Message, error) {
 	vars := t.examples()
-	org := organization(ctx, cfg, st)
-	vars["Organization"] = org
+	settings, _ := st.Settings(ctx)
+	locale := cmp.Or(settings.Locale, "en")
+	for _, key := range []string{"Expires", "Time", "Until"} {
+		if vars[key] != "" {
+			if at, err := time.Parse(dateFormat, vars[key]); err == nil {
+				vars[key] = when(at, locale)
+			}
+		}
+	}
+	brand := branding(ctx, cfg, st, settings)
+	vars["Organization"] = brand.Organization
 	subject, text, err := t.Render(custom, vars)
-	return Message{Subject: subject, Text: text + footer(org)}, err
+	if err != nil {
+		return Message{}, err
+	}
+	m := Message{Subject: subject, Text: text, kind: t.Kind}
+	return renderMessage(m, brand, locale, vars), nil
 }
 
-func (t Template) defaults(locale string) store.EmailTemplate {
+func (t Template) DefaultFor(locale string) store.EmailTemplate {
 	if text, ok := translations[locale][t.Kind]; ok {
 		return text
 	}
@@ -341,7 +376,7 @@ func (t Template) defaults(locale string) store.EmailTemplate {
 }
 
 func build(kind, to string, vars map[string]any) Message {
-	t, _ := Lookup(kind)
+	t, _ := lookup(deliveryTemplates, kind)
 	subject, text, _ := t.Render(t.Default, values(vars, "en"))
 	return Message{To: to, Subject: subject, Text: text, kind: kind, vars: vars}
 }

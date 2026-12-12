@@ -392,8 +392,7 @@ func (h *handler) finish(w http.ResponseWriter, r *http.Request, a attempt, curr
 		return httpx.JSON(w, http.StatusOK, map[string]string{"redirect": "/sign-in?terms=" + ceremony, "terms": ceremony})
 	}
 	if emergency {
-		h.gate.Alert(ctx, u, u.Name+" signed in with an emergency access account", u.Name+" ("+u.Email+") signed in to Halo with an emergency access account from "+httpx.ClientIP(r)+
-			". Access policies don't block emergency access accounts, so use them only when no one else can sign in.\n\nIf you did not expect this, check the sign-in log now: "+h.cfg.Issuer()+"/admin/sign-ins")
+		h.gate.Alert(ctx, u, mail.EmergencySignIn(u, httpx.ClientIP(r), h.cfg.Issuer()+"/admin/sign-ins"))
 	}
 	if token != "" {
 		h.auth.SetSession(w, token)

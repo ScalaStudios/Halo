@@ -3,9 +3,7 @@ package mail
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"mime"
-	"mime/quotedprintable"
 	"net/mail"
 	"slices"
 	"strings"
@@ -17,7 +15,7 @@ import (
 	"halo/internal/store"
 )
 
-func TestDefaultMessagesUnchanged(t *testing.T) {
+func TestDefaultMessages(t *testing.T) {
 	expires := time.Date(2026, 3, 4, 14, 5, 0, 0, time.UTC)
 	magic, requests := "https://halo.example.com/sign-in/magic?token=t", "https://halo.example.com/account/access"
 	days, groups := 30, []store.NamedRef{{Name: "Finance"}, {Name: "Payroll"}, {Name: "Audit"}}
@@ -26,8 +24,8 @@ func TestDefaultMessagesUnchanged(t *testing.T) {
 		got           Message
 		subject, text string
 	}{
-		{"invite", Invite("sam@example.com", "Sam Lee", "Grace Hopper", "https://halo.example.com/enroll/abc", expires), "Set up your Halo account", "Hi Sam,\n\nGrace Hopper invited you to Halo, where you sign in to your work applications with a passkey instead of a password.\n\nSet up your passkey with this link:\n\nhttps://halo.example.com/enroll/abc\n\nThe link works once and expires 4 March 2026, 14:05 UTC. If you weren't expecting an invitation, you can ignore this email."},
-		{"invite-noname", Invite("sam@example.com", "", "Grace Hopper", "https://halo.example.com/enroll/abc", expires), "Set up your Halo account", "Hi,\n\nGrace Hopper invited you to Halo, where you sign in to your work applications with a passkey instead of a password.\n\nSet up your passkey with this link:\n\nhttps://halo.example.com/enroll/abc\n\nThe link works once and expires 4 March 2026, 14:05 UTC. If you weren't expecting an invitation, you can ignore this email."},
+		{"invite", Invite("sam@example.com", "Sam Lee", "Grace Hopper", "https://halo.example.com/enroll/abc", expires), "Set up your account", "Hi Sam,\n\nGrace Hopper invited you to set up your account. Create a passkey to sign in without a password.\n\nhttps://halo.example.com/enroll/abc\n\nThe link works once and expires 4 March 2026, 14:05 UTC. If you weren't expecting an invitation, you can ignore this email."},
+		{"invite-noname", Invite("sam@example.com", "", "Grace Hopper", "https://halo.example.com/enroll/abc", expires), "Set up your account", "Hi,\n\nGrace Hopper invited you to set up your account. Create a passkey to sign in without a password.\n\nhttps://halo.example.com/enroll/abc\n\nThe link works once and expires 4 March 2026, 14:05 UTC. If you weren't expecting an invitation, you can ignore this email."},
 		{"reset", Reset("sam@example.com", "Sam", "Grace Hopper", "https://halo.example.com/enroll/abc", expires), "Reset how you sign in to Halo", "Hi Sam,\n\nGrace Hopper reset how you sign in to Halo. Your passkeys, security keys, authenticator apps and recovery codes no longer work, and you were signed out everywhere.\n\nSet up a new passkey with this link:\n\nhttps://halo.example.com/enroll/abc\n\nThe link works once and expires 4 March 2026, 14:05 UTC. If you didn't expect this, contact your administrator before you use it."},
 		{"reset-noname", Reset("sam@example.com", "  ", "Grace Hopper", "https://halo.example.com/enroll/abc", expires), "Reset how you sign in to Halo", "Hi,\n\nGrace Hopper reset how you sign in to Halo. Your passkeys, security keys, authenticator apps and recovery codes no longer work, and you were signed out everywhere.\n\nSet up a new passkey with this link:\n\nhttps://halo.example.com/enroll/abc\n\nThe link works once and expires 4 March 2026, 14:05 UTC. If you didn't expect this, contact your administrator before you use it."},
 		{"magic", MagicLink("ada@example.com", "Ada Lovelace", "", magic, ""), "Your Halo sign-in link", "Hi Ada,\n\nOpen this link to sign in to Halo:\n\nhttps://halo.example.com/sign-in/magic?token=t\n\nIt works once and expires in 10 minutes. If you didn't ask to sign in, you can ignore this email."},
@@ -96,7 +94,7 @@ func TestTemplateAllowsOnlyListedVariables(t *testing.T) {
 	if err := invite.Validate(store.EmailTemplate{Subject: "{{.Organization}} account for {{.Name}}", Body: "{{if .Name}}Dear {{.Name}}{{else}}Hello{{end}}, open {{.Link}} by {{.Expires}}."}); err != nil {
 		t.Fatal(err)
 	}
-	for _, tpl := range Templates {
+	for _, tpl := range deliveryTemplates {
 		if err := tpl.Validate(tpl.Default); err != nil {
 			t.Errorf("default %s: %v", tpl.Kind, err)
 		}
@@ -116,6 +114,12 @@ func TestOutboxSendsCustomTemplate(t *testing.T) {
 	server := mailtest.Start(t, 0)
 	o, st := outbox(t, server)
 	ctx := context.Background()
+	settings := store.DefaultSettings
+	settings.ShowEmailBranding = false
+	settings.ContactEmail = "help@example.com"
+	if err := st.SaveSettings(ctx, settings); err != nil {
+		t.Fatal(err)
+	}
 	expires := time.Date(2026, 10, 11, 14, 2, 0, 0, time.UTC)
 	if err := st.SaveEmailTemplate(ctx, "invite", store.EmailTemplate{Subject: "Welcome to {{.Organization}} from {{.Administrator}}", Body: "Bonjour {{.Name}}, {{.Administrator}} vous invite : {{.Link}}"}); err != nil {
 		t.Fatal(err)
@@ -139,9 +143,15 @@ func TestOutboxSendsCustomTemplate(t *testing.T) {
 	if err != nil || subject != "Welcome to Fernway Systems from Uma Patel  Bcc: eve@evil.example" || msg.Header.Get("Bcc") != "" {
 		t.Fatalf("subject %q %v, headers %v", subject, err, msg.Header)
 	}
-	body, _ := io.ReadAll(quotedprintable.NewReader(msg.Body))
-	if text := strings.ReplaceAll(string(body), "\r\n", "\n"); text != "Bonjour Sam, Uma Patel\nBcc: eve@evil.example vous invite : https://auth.example.com/enroll?token=abc\n\nHalo · Fernway Systems\n" {
+	parts := alternatives(t, msg)
+	if html := parts["text/html"]; !strings.Contains(html, "Bonjour Sam, Uma Patel<br>Bcc: eve@evil.example vous invite") || !strings.Contains(html, `href="https://auth.example.com/enroll?token=abc"`) {
+		t.Fatal("custom invitation missing from the HTML part")
+	}
+	if text := parts["text/plain"]; text != "Bonjour Sam, Uma Patel\nBcc: eve@evil.example vous invite : https://auth.example.com/enroll?token=abc\n\nFernway Systems\n" {
 		t.Fatalf("body %q", text)
+	}
+	if html := parts["text/html"]; strings.Contains(html, "Scala Studios") || strings.Contains(html, "github.com") || !strings.Contains(html, "auth.example.com &middot;") || !strings.Contains(html, "mailto:help@example.com") {
+		t.Fatal("hiding the credit must preserve the domain and support link")
 	}
 	if !strings.Contains(got[1].Data, "Subject: Your Halo sign-in link") {
 		t.Fatalf("magic link should keep the default: %s", got[1].Data)
@@ -154,7 +164,7 @@ func TestOutboxSendsCustomTemplate(t *testing.T) {
 	if err := o.Send(ctx, Invite("sam@example.com", "Sam", "Uma Patel", "https://auth.example.com/enroll?token=abc", expires)); err != nil {
 		t.Fatal(err)
 	}
-	if queued := latest(t, st); queued.Subject != "Set up your Halo account" {
+	if queued := latest(t, st); queued.Subject != "Join Fernway Systems" {
 		t.Fatalf("a stored template that no longer renders should fall back to the default: %+v", queued)
 	}
 }
@@ -196,10 +206,10 @@ func TestEveryTemplateHasTranslations(t *testing.T) {
 		return slices.Compact(names)
 	}
 	for _, locale := range store.Locales[1:] {
-		if len(translations[locale]) != len(Templates) {
-			t.Errorf("%s has %d templates, English has %d", locale, len(translations[locale]), len(Templates))
+		if len(translations[locale]) != len(deliveryTemplates) {
+			t.Errorf("%s has %d templates, English has %d", locale, len(translations[locale]), len(deliveryTemplates))
 		}
-		for _, tpl := range Templates {
+		for _, tpl := range deliveryTemplates {
 			text, ok := translations[locale][tpl.Kind]
 			if !ok {
 				t.Errorf("%s has no %s template", tpl.Kind, locale)
@@ -235,13 +245,13 @@ func TestOutboxSendsInTheRecipientsLanguage(t *testing.T) {
 	if err := o.Send(ctx, Invite("ADA@example.com", "Ada Lovelace", "Uma Patel", "https://auth.example.com/enroll?token=abc", expires)); err != nil {
 		t.Fatal(err)
 	}
-	if queued := latest(t, st); queued.Subject != "Configura tu cuenta de Halo" || !strings.HasPrefix(queued.Text, "Hola, Ada:\n\nUma Patel te invitó a Halo") || !strings.Contains(queued.Text, "caduca el 11 de octubre de 2026, 14:02 UTC.") {
+	if queued := latest(t, st); queued.Subject != "Únete a Fernway Systems" || !strings.Contains(queued.HTML, `<html lang="es">`) || !strings.Contains(queued.HTML, "Crear una clave de acceso") || !strings.HasPrefix(queued.Text, "Hola, Ada:\n\nUma Patel te invitó a Fernway Systems") || !strings.Contains(queued.Text, "caduca el 11 de octubre de 2026, 14:02 UTC.") {
 		t.Fatalf("a person who chose Spanish: %+v", queued)
 	}
 	if err := o.Send(ctx, Invite("sam@example.com", "Sam", "Uma Patel", "https://auth.example.com/enroll?token=abc", expires)); err != nil {
 		t.Fatal(err)
 	}
-	if queued := latest(t, st); queued.Subject != "Set up your Halo account" {
+	if queued := latest(t, st); queued.Subject != "Join Fernway Systems" {
 		t.Fatalf("someone without a choice in an English organization: %+v", queued)
 	}
 	if err := st.SaveSettingValues(ctx, map[string]json.RawMessage{"locale": json.RawMessage(`"es"`)}); err != nil {
@@ -252,7 +262,7 @@ func TestOutboxSendsInTheRecipientsLanguage(t *testing.T) {
 	if err := o.Send(ctx, AccessRequested("sam@example.com", "Sam Lee", "sam@example.com", "", "Finance tools", &days, true, "", "", "https://auth.example.com/admin/requests")); err != nil {
 		t.Fatal(err)
 	}
-	if queued := latest(t, st); queued.Text != "Sam Lee (sam@example.com) solicitó el paquete de acceso Finance tools por 5 días más.\n\nAprueba o rechaza la solicitud en Halo: https://auth.example.com/admin/requests\n\nHalo · Fernway Systems\n" {
+	if queued := latest(t, st); queued.Text != "Sam Lee (sam@example.com) solicitó el paquete de acceso Finance tools por 5 días más.\n\nAprueba o rechaza la solicitud en Halo: https://auth.example.com/admin/requests"+defaultFooter {
 		t.Fatalf("someone without a choice in a Spanish organization: %q", queued.Text)
 	}
 	if err := st.SaveEmailTemplate(ctx, "invite", store.EmailTemplate{Subject: "Welcome", Body: "Open {{.Link}} by {{.Expires}}"}); err != nil {
@@ -264,5 +274,142 @@ func TestOutboxSendsInTheRecipientsLanguage(t *testing.T) {
 	}
 	if queued := latest(t, st); queued.Subject != "Welcome" || !strings.HasPrefix(queued.Text, "Open https://auth.example.com/enroll?token=abc by 11 de octubre de 2026, 14:02 UTC") {
 		t.Fatalf("a custom template applies in every language: %+v", queued)
+	}
+}
+
+func TestEveryEmailRendersBrandedHTML(t *testing.T) {
+	o, st := outbox(t, nil)
+	ctx := context.Background()
+	s := store.DefaultSettings
+	s.OrganizationName = "Moss & Co."
+	s.ContactEmail = "help@example.com"
+	s.Theme = store.Theme{Accent: "#182ea1", Text: "#112233", Background: "#f1f4f7", Surface: "#fefefe", Border: "#ddeeff", Link: "#1f357e"}
+	s.CustomCSS = "body{display:none}"
+	if err := st.SetLogo(ctx, "image/png", []byte("logo")); err != nil {
+		t.Fatal(err)
+	}
+	b := branding(ctx, o.cfg, st, s)
+	for _, locale := range []string{"en", "es"} {
+		for _, tpl := range deliveryTemplates {
+			vars := tpl.examples()
+			vars["Organization"] = s.OrganizationName
+			subject, body, err := tpl.Render(tpl.DefaultFor(locale), vars)
+			if err != nil {
+				t.Fatal(err)
+			}
+			msg := renderMessage(Message{Subject: subject, Text: body, kind: tpl.Kind}, b, locale, vars)
+			html := msg.HTML
+			if strings.Count(html, `href="https://github.com/ScalaStudios/Halo">Halo by Scala Studios</a>`) != 1 || !strings.HasSuffix(msg.Text, "Moss & Co.\nHalo by Scala Studios · https://github.com/ScalaStudios/Halo\n") {
+				t.Errorf("%s %s missing email footer credit", tpl.Kind, locale)
+			}
+			for _, want := range []string{`lang="` + locale + `"`, "Moss &amp; Co.", "mailto:help@example.com", "https://auth.example.com/api/v1/branding/logo?v=", "https://auth.example.com/brand/email-", "#112233", "#f1f4f7", "#fefefe", "#ddeeff"} {
+				if !strings.Contains(html, want) {
+					t.Errorf("%s %s missing %s", tpl.Kind, locale, want)
+				}
+			}
+			if strings.Contains(html, "ZgotmplZ") || strings.Contains(html, s.CustomCSS) {
+				t.Errorf("unsafe styling for %s", tpl.Kind)
+			}
+			if link := vars["Link"]; link != "" && (!strings.Contains(html, `href="`+link+`"`) || !strings.Contains(html, "background:#182ea1") || !strings.Contains(html, "color:#ffffff")) {
+				t.Errorf("%s %s missing branded action", tpl.Kind, locale)
+			}
+			if tpl.Kind == "magic_code" && !strings.Contains(html, ">482913<") {
+				t.Error("missing selectable code")
+			}
+		}
+	}
+}
+
+func TestHTMLPreservesTextAndEscapesUntrustedValues(t *testing.T) {
+	o, st := outbox(t, nil)
+	ctx := context.Background()
+	name := `<img src=x onerror="alert(1)">`
+	link := "https://auth.example.com/open?a=123&b=456"
+	if err := st.SaveEmailTemplate(ctx, "invite", store.EmailTemplate{Subject: "For {{.Administrator}}", Body: "<b>{{.Administrator}}</b>\r\nOpen {{.Link}} today."}); err != nil {
+		t.Fatal(err)
+	}
+	st.ForgetSettings()
+	if err := o.Send(ctx, Invite("sam@example.com", "Sam", name, link, time.Now())); err != nil {
+		t.Fatal(err)
+	}
+	got := latest(t, st)
+	if strings.Contains(got.HTML, name) || !strings.Contains(got.HTML, `&lt;b&gt;&lt;img`) || !strings.Contains(got.HTML, `<br>Open <a`) || !strings.Contains(got.HTML, `href="https://auth.example.com/open?a=123&amp;b=456"`) || !strings.Contains(got.Text, name) {
+		t.Fatal("custom content must remain text and the inline link must preserve its query")
+	}
+	for _, link := range []string{"", "javascript:alert(1)"} {
+		if err := o.Send(ctx, MagicLink("sam@example.com", "Sam", "App", link, "123456")); err != nil {
+			t.Fatal(err)
+		}
+		html := latest(t, st).HTML
+		if !strings.Contains(html, ">123456<") || strings.Count(html, `href="`) != 1 || !strings.Contains(html, `href="https://github.com/ScalaStudios/Halo"`) {
+			t.Errorf("unexpected link in code email for %q", link)
+		}
+	}
+}
+
+func TestEmergencyAlertsKeepTheirActions(t *testing.T) {
+	o, st := outbox(t, nil)
+	ctx := context.Background()
+	actor := store.User{Name: "Lee & Co", Email: "lee@example.com"}
+	for _, c := range []struct {
+		msg                 Message
+		path, label, detail string
+	}{
+		{EmergencySignIn(actor, "192.0.2.1", o.cfg.Issuer()+"/admin/sign-ins"), "/admin/sign-ins", "Review sign-ins", "192.0.2.1"},
+		{EmergencyBypass(actor, "Change <role>", o.cfg.Issuer()+"/admin/audit"), "/admin/audit", "Review audit log", "Change &lt;role&gt;"},
+	} {
+		if _, ok := Lookup(c.msg.kind); ok {
+			t.Fatal("emergency alerts must stay outside the editable templates")
+		}
+		c.msg.To = "admin@example.com"
+		if err := o.Send(ctx, c.msg); err != nil {
+			t.Fatal(err)
+		}
+		queued := latest(t, st)
+		if !strings.Contains(queued.Text, o.cfg.Issuer()+c.path) || !strings.Contains(queued.HTML, `href="`+o.cfg.Issuer()+c.path+`"`) ||
+			!strings.Contains(queued.HTML, c.label) || !strings.Contains(queued.HTML, c.detail) || !strings.Contains(queued.HTML, "Lee &amp; Co") {
+			t.Fatalf("missing emergency details or log link in %s", c.msg.kind)
+		}
+	}
+}
+
+func TestInvitationNamesTheTenant(t *testing.T) {
+	o, st := outbox(t, nil)
+	ctx := context.Background()
+	o.cfg.Organization = "Halo"
+	msg := Invite("ada@example.com", "Ada", "Grace", "https://auth.example.com/enroll?token=abc", time.Now())
+	if err := o.Send(ctx, msg); err != nil {
+		t.Fatal(err)
+	}
+	if got := latest(t, st); got.Subject != "Join auth.example.com" || !strings.Contains(got.Text, "Grace invited you to auth.example.com for access") {
+		t.Fatal("unnamed installations should identify the host")
+	}
+	s := store.DefaultSettings
+	s.OrganizationName = "Moss & Co."
+	s.Theme = store.Theme{Accent: "#145844", Link: "#83dfc3"}
+	if err := st.SaveSettings(ctx, s); err != nil {
+		t.Fatal(err)
+	}
+	st.ForgetSettings()
+	if err := o.Send(ctx, msg); err != nil {
+		t.Fatal(err)
+	}
+	got := latest(t, st)
+	if got.Subject != "Join Moss & Co." || !strings.Contains(got.Text, "Grace invited you to Moss & Co. for access") || !strings.Contains(got.HTML, "Grace invited you to Moss &amp; Co. for access") {
+		t.Fatal("invitation must use the configured organization name in both formats")
+	}
+	for _, want := range []string{"background:#145844", "color:#83dfc3"} {
+		if !strings.Contains(got.HTML, want) {
+			t.Errorf("missing custom theme %q", want)
+		}
+	}
+	if err := st.SaveSettingValues(ctx, map[string]json.RawMessage{"locale": json.RawMessage(`"es"`)}); err != nil {
+		t.Fatal(err)
+	}
+	st.ForgetSettings()
+	invite, _ := Lookup("invite")
+	preview, err := Preview(ctx, o.cfg, st, invite, invite.DefaultFor("es"))
+	if err != nil || preview.Subject != "Únete a Moss & Co." || !strings.Contains(preview.HTML, "4 de marzo de 2026") {
+		t.Fatalf("expected a localized invitation preview: %v", err)
 	}
 }
