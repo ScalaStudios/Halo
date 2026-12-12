@@ -686,7 +686,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #fa7e26;outline-offset:2p
 </style>
 </head>
 <body>
-{{end}}{{define "logo"}}<span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="halo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7AD31"/><stop offset="0.48" stop-color="#FA7E26"/><stop offset="1" stop-color="#FC4F1B"/></linearGradient></defs><path d="M18 29.351A13.5 13.5 0 1 0 14 29.351L14 23.228A7.5 7.5 0 1 1 18 23.228Z" fill="url(#halo)"/></svg>Halo</span>{{end}}{{define "page"}}{{template "head" .Title}}<main>
+{{end}}{{define "logo"}}<span class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="halo" gradientUnits="userSpaceOnUse" x1="35" y1="2" x2="65" y2="96"><stop offset="0" stop-color="#ECB1FF"/><stop offset="0.32" stop-color="#A659FF"/><stop offset="0.63" stop-color="#7132EF"/><stop offset="1" stop-color="#3A17BA"/></linearGradient></defs><g fill="url(#halo)"><path d="M10 59V31Q10 10 35 6V37L51 35Q62 34 66 23Q72 9 90 6Q88 43 55 46L38 48Q20 50 10 59Z"/><path d="M90 41V69Q90 90 65 94V63L49 65Q38 66 34 77Q28 91 10 94Q12 57 45 54L62 52Q80 50 90 41Z"/></g></svg>Halo</span>{{end}}{{define "page"}}{{template "head" .Title}}<main>
 {{template "logo"}}
 <div class="copy">
 <h1>{{.Title}}</h1>
