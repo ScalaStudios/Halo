@@ -51,7 +51,7 @@
   <h1 class="title ink" style="margin:0;font-size:28px;font-weight:750;line-height:1.2;letter-spacing:-0.8px;color:{{.Brand.Text}};">{{.Title}}</h1>
   {{range .Paragraphs}}
     {{if .Lines}}
-    <p class="edge" style="margin:{{if .Note}}24px 0 0;padding-top:20px;border-top:1px solid {{$.Brand.Border}};font-size:14px;{{else if .Details}}20px 0 0;padding:16px 20px;border:1px solid {{$.Brand.Border}};border-radius:12px;font-size:15px;line-height:1.8;{{else}}16px 0 0;{{end}}">{{range $i, $line := .Lines}}{{if $i}}<br>{{end}}{{range $j, $span := $line}}{{if $j}}<a class="link" target="_blank" rel="noopener noreferrer" href="{{$.Link}}" style="color:{{$.Brand.Link}};word-break:break-all;">{{$.Link}}</a>{{end}}{{$span}}{{end}}{{end}}</p>
+    <p class="edge" style="margin:{{if .Note}}24px 0 0;padding-top:20px;border-top:1px solid {{$.Brand.Border}};font-size:14px;{{else if .Details}}20px 0 0;padding:16px 20px;border:1px solid {{$.Brand.Border}};border-radius:12px;font-size:15px;line-height:1.8;{{else}}16px 0 0;{{end}}">{{range $i, $line := .Lines}}{{if $i}}<br>{{end}}{{range $line}}{{.Text}}{{with .Link}}<a class="link" target="_blank" rel="noopener noreferrer" href="{{.}}" style="color:{{$.Brand.Link}};word-break:break-all;">{{.}}</a>{{end}}{{end}}{{end}}</p>
     {{end}}
     {{if .Code}}
     <p class="code canvas edge" dir="ltr" style="margin:20px 0 0;padding:16px 8px;text-align:center;background:{{$.Brand.Background}};border:1px solid {{$.Brand.Border}};border-radius:12px;font-weight:700;font-size:36px;line-height:1.2;font-family:ui-monospace,'SFMono-Regular',Consolas,monospace;letter-spacing:8px;color:{{$.Brand.OnBackground}};"><span class="ink">{{.Code}}</span></p>

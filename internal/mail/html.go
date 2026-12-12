@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"halo/internal/config"
 	"halo/internal/store"
@@ -90,8 +91,38 @@ func branding(ctx context.Context, cfg config.Config, st *store.Store, s store.S
 	return b
 }
 
+type span struct {
+	Text, Link string
+}
+
+func inlineSpans(line, link string, base *url.URL) []span {
+	var spans []span
+	for link != "" {
+		before, after, found := strings.Cut(line, link)
+		if !found {
+			break
+		}
+		end := strings.IndexFunc(after, func(r rune) bool {
+			return unicode.IsSpace(r) || strings.ContainsRune("<>\"'“”‘’", r)
+		})
+		if end == -1 {
+			end = len(after)
+		}
+		suffix := strings.TrimRight(after[:end], ".,;:!?)]}…")
+		dest := link + suffix
+		u, err := url.Parse(dest)
+		if err == nil && u.Scheme == base.Scheme && u.Host == base.Host && u.User == nil {
+			spans = append(spans, span{Text: before, Link: dest})
+		} else {
+			spans = append(spans, span{Text: before + dest})
+		}
+		line = after[len(suffix):]
+	}
+	return append(spans, span{Text: line})
+}
+
 type paragraph struct {
-	Lines   [][]string
+	Lines   [][]span
 	Code    string
 	Button  bool
 	Details bool
@@ -146,7 +177,8 @@ func artwork(kind string) (string, phrase) {
 func renderMessage(m Message, b brand, locale string, vars map[string]string) Message {
 	art, action := artwork(m.kind)
 	v := emailView{Brand: b, Lang: locale, Title: m.Subject, Preheader: b.Organization, Art: art, Action: cmp.Or(action[locale], action["en"])}
-	if u, err := url.Parse(vars["Link"]); err == nil && u.Host != "" && (u.Scheme == "https" || u.Scheme == "http") {
+	base, err := url.Parse(vars["Link"])
+	if err == nil && base.Hostname() != "" && base.User == nil && (base.Scheme == "https" || base.Scheme == "http") {
 		v.Link = vars["Link"]
 	}
 	for block := range strings.SplitSeq(strings.ReplaceAll(m.Text, "\r\n", "\n"), "\n\n") {
@@ -165,11 +197,7 @@ func renderMessage(m Message, b brand, locale string, vars map[string]string) Me
 		}
 		if block != "" {
 			for line := range strings.SplitSeq(block, "\n") {
-				spans := []string{line}
-				if v.Link != "" {
-					spans = strings.Split(line, v.Link)
-				}
-				p.Lines = append(p.Lines, spans)
+				p.Lines = append(p.Lines, inlineSpans(line, v.Link, base))
 			}
 			p.Details = m.kind == "new_sign_in" && len(p.Lines) > 1 || m.kind == "emergency_bypass" && block == vars["Change"]
 		}
@@ -179,7 +207,7 @@ func renderMessage(m Message, b brand, locale string, vars map[string]string) Me
 		prev := v.Paragraphs[n-2]
 		v.Paragraphs[n-1].Note = prev.Button || prev.Code != ""
 	}
-	m, err := v.render(m)
+	m, err = v.render(m)
 	if err != nil {
 		slog.Error("email HTML unavailable, sending plain text", "template", m.kind, "error", err)
 	}

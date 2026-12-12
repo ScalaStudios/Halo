@@ -347,6 +347,38 @@ func TestHTMLPreservesTextAndEscapesUntrustedValues(t *testing.T) {
 	}
 }
 
+func TestInlineEmailDestinations(t *testing.T) {
+	const link = "https://auth.example.com/enroll"
+	invite, _ := Lookup("invite")
+	vars := map[string]string{"Link": link}
+	_, body, err := invite.Render(store.EmailTemplate{Subject: "Welcome", Body: "Continue: {{.Link}}?source=mail&lang=es, or ({{.Link}}/help#setup)."}, vars)
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg := renderMessage(Message{kind: "invite", Text: body}, brand{}, "en", vars)
+	for _, want := range []string{
+		`href="https://auth.example.com/enroll?source=mail&amp;lang=es"`,
+		`>https://auth.example.com/enroll?source=mail&amp;lang=es</a>, or (`,
+		`href="https://auth.example.com/enroll/help#setup"`,
+		`>https://auth.example.com/enroll/help#setup</a>).`,
+	} {
+		if !strings.Contains(msg.HTML, want) {
+			t.Errorf("missing %q in inline links", want)
+		}
+	}
+	if !strings.HasPrefix(msg.Text, body) {
+		t.Fatal("HTML rendering changed the plain text links")
+	}
+	vars["Link"] = "https://auth.example.com"
+	for _, suffix := range []string{".other.example/path", "@other.example", ":8443/path", "/bad%xx"} {
+		line := "Open " + vars["Link"] + suffix
+		msg := renderMessage(Message{kind: "invite", Text: line}, brand{}, "en", vars)
+		if strings.Contains(msg.HTML, `href="`) || !strings.Contains(msg.HTML, line) {
+			t.Errorf("unexpected link or lost text for %q", line)
+		}
+	}
+}
+
 func TestEmergencyAlertsKeepTheirActions(t *testing.T) {
 	o, st := outbox(t, nil)
 	ctx := context.Background()
