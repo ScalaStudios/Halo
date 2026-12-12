@@ -1,1 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><linearGradient id="halo-ignition" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7AD31"/><stop offset=".48" stop-color="#FA7E26"/><stop offset="1" stop-color="#FC4F1B"/></linearGradient></defs><path d="M18 29.351A13.5 13.5 0 1 0 14 29.351L14 23.228A7.5 7.5 0 1 1 18 23.228Z" fill="url(#halo-ignition)"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Halo</title>
+  <defs>
+    <linearGradient id="halo-tile" x1=".35" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#ECB1FF"/>
+      <stop offset=".32" stop-color="#A659FF"/>
+      <stop offset=".63" stop-color="#7132EF"/>
+      <stop offset="1" stop-color="#3A17BA"/>
+    </linearGradient>
+    <linearGradient id="halo-edge" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".85"/>
+      <stop offset=".32" stop-color="#fff" stop-opacity=".18"/>
+      <stop offset=".6" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#311087" stop-opacity=".42"/>
+    </linearGradient>
+    <linearGradient id="halo-porcelain" gradientUnits="userSpaceOnUse" x1="35" y1="7" x2="50" y2="93">
+      <stop stop-color="#fff"/>
+      <stop offset=".5" stop-color="#fff"/>
+      <stop offset="1" stop-color="#F0E6FF"/>
+    </linearGradient>
+    <filter id="halo-soft" x="-.25" y="-.25" width="1.5" height="1.5">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <filter id="halo-lift" x="-.25" y="-.25" width="1.5" height="1.5">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+    <path id="halo-shape" d="M512 100C628 100 682 100 745 108C844 121 903 180 916 279C924 342 924 396 924 512C924 628 924 682 916 745C903 844 844 903 745 916C682 924 628 924 512 924C396 924 342 924 279 916C180 903 121 844 108 745C100 682 100 628 100 512C100 396 100 342 108 279C121 180 180 121 279 108C342 100 396 100 512 100Z"/>
+    <g id="halo-symbol">
+      <path d="M10 59V31Q10 10 35 6V37L51 35Q62 34 66 23Q72 9 90 6Q88 43 55 46L38 48Q20 50 10 59Z"/>
+      <path d="M90 41V69Q90 90 65 94V63L49 65Q38 66 34 77Q28 91 10 94Q12 57 45 54L62 52Q80 50 90 41Z"/>
+    </g>
+  </defs>
+  <use href="#halo-shape" transform="translate(0 22)" fill="#101126" opacity=".24" filter="url(#halo-soft)"/>
+  <use href="#halo-shape" transform="translate(0 7)" fill="#311087"/>
+  <use href="#halo-shape" fill="url(#halo-tile)" stroke="url(#halo-edge)" stroke-width="7"/>
+  <g transform="translate(0 20)" filter="url(#halo-soft)" opacity=".28" fill="#311087">
+    <use href="#halo-symbol" transform="translate(202 202) scale(6.2)"/>
+  </g>
+  <g transform="translate(0 7)" filter="url(#halo-lift)" opacity=".28" fill="#311087">
+    <use href="#halo-symbol" transform="translate(202 202) scale(6.2)"/>
+  </g>
+  <use href="#halo-symbol" transform="translate(202 202) scale(6.2)" fill="url(#halo-porcelain)"/>
+</svg>

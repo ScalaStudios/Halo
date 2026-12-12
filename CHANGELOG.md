@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Sign-in with a QR code: on a computer, the sign-in page shows a QR code that people scan with the Halo app on a phone or tablet where they are already signed in, then approve after checking the browser, operating system, IP address and time. Each code works once and for 2 minutes, and only the browser that showed it can finish the sign-in. It is a sign-in method named `qr`, on by default and turned off under **Methods**, and it is not phishing-resistant: policies that require a passkey or security key refuse it. The app scans at `POST /api/v1/me/qr/scan` and decides at `POST /api/v1/me/qr/{id}/approve` and `/deny`. Halo serves `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` so iOS and Android can open `/qr` codes in the Halo app.
 
+### Changed
+
+- Halo has a new logo, a violet H made of two ribbons. It replaces the orange ring in the console, the account portal, the sign-in and SAML pages, the browser tab icon, the home screen icon and the README images.
+
 ## 0.8.0
 
 ### Added
