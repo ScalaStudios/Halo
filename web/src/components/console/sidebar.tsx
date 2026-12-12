@@ -127,10 +127,10 @@ export function Sidebar({
                           aria-current={active ? "page" : undefined}
                           className={cn(
                             "relative flex h-8 items-center gap-3 rounded-md px-2 text-body-sm font-medium transition-colors duration-fast ease-brand",
-                            active ? "bg-press text-fg" : "text-fg-3 hover:bg-hover hover:text-fg",
+                            active ? "bg-ghost text-fg" : "text-fg-3 hover:bg-hover hover:text-fg",
                           )}
                         >
-                          {active ? <span aria-hidden="true" className="absolute top-2 bottom-2 -left-3 w-0.5 rounded-full bg-ember" /> : null}
+                          {active ? <span aria-hidden="true" className="absolute top-2 bottom-2 -left-3 w-0.5 rounded-full bg-ember-tint" /> : null}
                           <Icon aria-hidden="true" size={16} strokeWidth={1.75} className={active ? "text-ember" : undefined} />
                           <span className="truncate">{item.label}</span>
                           <LinkProgress />

@@ -473,7 +473,7 @@ export function DataTable<T>({
                     onKeyDown={(event) => onRowKeyDown(event, row)}
                     className={cn(
                       "h-12 border-b border-border outline-none last:border-b-0 transition-colors duration-fast ease-brand",
-                      "focus-visible:bg-press focus-visible:shadow-[inset_2px_0_0_var(--color-ember)]",
+                      "focus-visible:bg-press focus-visible:shadow-[inset_2px_0_0_var(--color-ember-tint)]",
                       row.getIsSelected() ? "bg-press" : "hover:bg-hover",
                       onRowOpen && "cursor-pointer",
                     )}

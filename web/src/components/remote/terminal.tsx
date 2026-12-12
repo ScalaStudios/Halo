@@ -128,7 +128,7 @@ export function RemoteTerminal({ app }: { app: { id: string; name: string; logoU
           fontFamily: "'JetBrains Mono Variable', 'JetBrains Mono', Menlo, Consolas, monospace",
           fontSize: window.innerWidth < 640 ? 12 : 14,
           scrollback: 5000,
-          theme: { background: token("--color-sunken"), foreground: token("--color-fg"), cursor: token("--color-ember"), cursorAccent: token("--color-sunken"), selectionBackground: token("--color-ghost-hover") },
+          theme: { background: token("--color-sunken"), foreground: token("--color-fg"), cursor: token("--color-ember-tint"), cursorAccent: token("--color-sunken"), selectionBackground: token("--color-ghost-hover") },
         });
         const fit = new FitAddon();
         terminal.current = { term, fit };

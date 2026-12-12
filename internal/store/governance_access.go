@@ -11,9 +11,10 @@ import (
 )
 
 type NamedRef struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Email string `json:"email,omitempty"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Email     string `json:"email,omitempty"`
+	AvatarURL string `json:"avatarUrl,omitempty" db:"-"`
 }
 
 func govRefs(from string) string {
@@ -245,7 +246,7 @@ func stagePool(fallback bool) string {
 
 var currentApprovers = stagePool(false) + ` union ` + stagePool(true) + ` and (r.escalated or not exists (` + stagePool(false) + `))`
 
-var accessRequestSelect = `select r.id, json_build_object('id', p.id, 'name', p.name), json_build_object('id', u.id, 'name', u.name, 'email', u.email), ` + govRef("rb") + `, r.extends_id,
+var accessRequestSelect = `select r.id, json_build_object('id', p.id, 'name', p.name), json_build_object('id', u.id, 'name', u.name, 'email', u.email), u.avatar_updated_at, ` + govRef("rb") + `, r.extends_id,
 	r.justification, r.answers, r.duration_days, r.status, r.stage, greatest(r.stage, (select count(*) from access_package_stages c where c.package_id = r.package_id)),
 	case when r.status = 'pending' and st.timeout_days is not null then r.stage_started_at + st.timeout_days * interval '1 day' end,
 	(select coalesce(json_agg(json_build_object('stage', a.stage, 'by', ` + govRef("x") + `, 'note', a.note, 'at', a.decided_at) order by a.stage), '[]')
@@ -267,8 +268,12 @@ func (s *Store) ListAccessRequests(ctx context.Context, f AccessRequestFilter) (
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (AccessRequest, error) {
 		var r AccessRequest
-		err := row.Scan(&r.ID, &r.Package, &r.Requester, &r.RequestedBy, &r.Extends, &r.Justification, &r.Answers, &r.DurationDays, &r.Status, &r.Stage, &r.Stages, &r.StageDueAt,
+		var avatar *time.Time
+		err := row.Scan(&r.ID, &r.Package, &r.Requester, &avatar, &r.RequestedBy, &r.Extends, &r.Justification, &r.Answers, &r.DurationDays, &r.Status, &r.Stage, &r.Stages, &r.StageDueAt,
 			&r.StageApprovals, &r.DecidedBy, &r.DecidedAt, &r.DecisionNote, &r.ExpiresAt, &r.EndedAt, &r.EndReason, &r.CreatedAt, &r.Groups, &r.Approvers)
+		if avatar != nil {
+			r.Requester.AvatarURL = Avatars.Path(r.Requester.ID, *avatar)
+		}
 		return r, err
 	})
 }

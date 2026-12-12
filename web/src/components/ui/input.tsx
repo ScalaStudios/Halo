@@ -81,7 +81,7 @@ export function Checkbox({ className, ...rest }: Omit<ComponentProps<"input">, "
     <input
       type="checkbox"
       className={cn(
-        "halo-checkbox size-4 shrink-0 cursor-pointer appearance-none rounded-sm border border-border-strong bg-sunken bg-center bg-no-repeat",
+        "halo-checkbox size-4 shrink-0 cursor-pointer appearance-none rounded-sm border border-border-strong bg-sunken",
         "transition-[background-color,border-color] duration-fast ease-brand hover:border-n500",
         "checked:border-ember checked:bg-ember indeterminate:border-ember indeterminate:bg-ember",
         className,

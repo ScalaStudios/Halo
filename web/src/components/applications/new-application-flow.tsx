@@ -411,7 +411,7 @@ export function NewApplicationFlow({ issuer, featuresOff, outposts }: { issuer: 
           >
             {index < step ? <Check aria-hidden="true" size={16} strokeWidth={1.75} className="text-fg-3" /> : <span className="tnum">{index + 1}</span>}
             {s.steps[key]}
-            {index === step ? <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-ember" /> : null}
+            {index === step ? <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-ember-tint" /> : null}
           </li>
         ))}
       </ol>

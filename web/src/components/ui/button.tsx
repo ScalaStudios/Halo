@@ -8,10 +8,10 @@ export type ButtonSize = "sm" | "md" | "lg" | "icon-sm" | "icon";
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-ember text-on-ember hover:bg-ember-hover hover:shadow-ember active:bg-ember-active active:shadow-none",
   secondary: "border border-border-strong text-fg hover:border-n500 hover:bg-hover active:bg-press",
-  tertiary: "text-ember underline-offset-3 hover:text-ember-tint hover:underline active:text-ember-active",
+  tertiary: "text-ember underline-offset-3 hover:text-fg hover:underline active:text-ember",
   ghost: "bg-ghost text-ember hover:bg-ghost-hover active:bg-ghost-active",
   quiet: "text-fg-3 hover:bg-hover hover:text-fg active:bg-press data-[state=open]:bg-press data-[state=open]:text-fg",
-  destructive: "bg-danger text-white hover:bg-danger-hover active:bg-danger-active",
+  destructive: "bg-danger-fill text-white hover:bg-danger-hover active:bg-danger-active",
 };
 
 const sizes: Record<ButtonSize, string> = {

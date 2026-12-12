@@ -18,7 +18,7 @@ const dots: Record<Tone, string> = {
   danger: "bg-danger",
   info: "bg-info",
   neutral: "bg-n400",
-  ember: "bg-ember",
+  ember: "bg-ember-tint",
 };
 
 export function Badge({

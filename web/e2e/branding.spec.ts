@@ -10,6 +10,10 @@ test("colours and custom CSS reach the sign-in page, and the CSP keeps CSS on Ha
   const cookie = devSession("luna@example.com");
   const admin = await adminApi(playwright.request, cookie);
   const patch = async (data: object) => json(await admin.patch("/api/v1/settings", { data }));
+  await page.goto(`${halo}/sign-in`);
+  const passkey = page.getByRole("button", { name: "Continue with passkey" });
+  await expect(passkey).toHaveCSS("background-color", "rgb(113, 50, 239)");
+  await expect(passkey).toHaveCSS("color", "rgb(255, 255, 255)");
   await patch({ theme: { accent }, customCss: css, consoleBranding: false });
   try {
     const leaked: string[] = [];
@@ -26,7 +30,7 @@ test("colours and custom CSS reach the sign-in page, and the CSP keeps CSS on Ha
     await page.goto(`${halo}/sign-in`);
     expect(await root("--color-ember")).toBe(accent);
     expect(await root("--halo-e2e")).toBe("applied");
-    await expect(page.getByRole("button", { name: "Continue with passkey" })).toHaveCSS("background-color", "rgb(37, 99, 235)");
+    await expect(passkey).toHaveCSS("background-color", "rgb(37, 99, 235)");
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { blocked: string[] }).blocked))
       .toEqual(expect.arrayContaining(["https://example.com/halo-e2e.css", "https://example.com/halo-e2e.png"]));
@@ -34,12 +38,22 @@ test("colours and custom CSS reach the sign-in page, and the CSP keeps CSS on Ha
 
     await useSession(page.context(), cookie);
     await page.goto(`${halo}/admin`);
-    expect(await root("--color-ember")).toBe("#fa7e26");
+    expect(await root("--color-ember")).toBe("#7132ef");
+    expect(await root("--color-canvas")).toBe("#101015");
+    expect(await root("--color-surface")).toBe("#1b1b24");
+    await expect(page.locator('a[aria-current="page"] svg').first()).toHaveCSS("color", "rgb(194, 159, 255)");
     await patch({ consoleBranding: true });
     await page.reload();
     expect(await root("--color-ember")).toBe(accent);
+
+    await patch({ theme: { accent: "#ffdd55", background: "#ffffff", surface: "#f5f5fa", text: "#101015" } });
+    await page.reload();
+    expect(await root("--color-on-ember")).toBe("#101015");
+    expect(await root("--color-link")).toBe("#5120bc");
+    expect(await root("--color-danger")).toBe("#c92438");
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
   } finally {
-    await patch({ theme: { accent: "" }, customCss: "", consoleBranding: false });
+    await patch({ theme: { accent: "", background: "", surface: "", text: "" }, customCss: "", consoleBranding: false });
     await admin.dispose();
   }
 });

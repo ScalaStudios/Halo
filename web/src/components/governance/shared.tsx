@@ -106,7 +106,7 @@ export function ReviewProgress({ review, className, locale }: { review: AccessRe
         className="h-1 overflow-hidden rounded-full bg-n800"
       >
         <div
-          className={review.status === "completed" ? "h-full bg-success" : "h-full bg-fg-2"}
+          className={review.status === "completed" ? "h-full bg-success" : "h-full bg-ember-tint"}
           style={{ width: `${review.total ? (review.decided / review.total) * 100 : 0}%` }}
         />
       </div>

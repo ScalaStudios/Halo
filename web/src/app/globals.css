@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+@theme inline {
+  --text-color-ember: var(--color-ember-tint);
+  --text-color-ember-hover: var(--color-fg);
+  --border-color-ember: var(--color-ember-tint);
+}
+
 @theme {
   --color-*: initial;
   --color-transparent: transparent;
@@ -7,50 +13,51 @@
   --color-black: #000000;
   --color-white: #ffffff;
 
-  --color-ember: #fa7e26;
-  --color-ember-hover: #ffa05a;
-  --color-ember-active: #e06a18;
-  --color-ember-tint: #fdb07c;
-  --color-ember-deep: #b85110;
-  --color-on-ember: #111111;
-  --color-gold: #f7ad31;
-  --color-gold-tint: #fad08a;
-  --color-flare: #fc4f1b;
-  --color-ink: #111111;
+  --color-ember: #7132ef;
+  --color-ember-hover: #824bf1;
+  --color-ember-active: #6025d3;
+  --color-ember-tint: #c29fff;
+  --color-ember-deep: #5120bc;
+  --color-on-ember: #ffffff;
+  --color-gold: #ecb1ff;
+  --color-gold-tint: #eddcff;
+  --color-flare: #a659ff;
+  --color-ink: #101015;
 
-  --color-n50: #fafaf9;
-  --color-n100: #f5f4f2;
-  --color-n200: #e7e5e2;
-  --color-n300: #d3d0cc;
-  --color-n400: #a8a29b;
-  --color-n500: #78716a;
-  --color-n600: #57534d;
-  --color-n700: #44403a;
-  --color-n800: #2a2724;
-  --color-n900: #1c1917;
-  --color-n950: #111111;
+  --color-n50: #faf9fc;
+  --color-n100: #f5f4f9;
+  --color-n200: #e7e5ee;
+  --color-n300: #dfddea;
+  --color-n400: #bcb9ca;
+  --color-n500: #89869b;
+  --color-n600: #625f72;
+  --color-n700: #585568;
+  --color-n800: #363543;
+  --color-n900: #1b1b24;
+  --color-n950: #101015;
 
-  --color-canvas: #111111;
-  --color-surface: #1c1917;
-  --color-sunken: #0c0b0a;
-  --color-border: #2a2724;
-  --color-border-strong: #44403a;
+  --color-canvas: #101015;
+  --color-surface: #1b1b24;
+  --color-sunken: #0b0b10;
+  --color-border: #363543;
+  --color-border-strong: #585568;
   --color-fg: #ffffff;
-  --color-fg-2: #d3d0cc;
-  --color-fg-3: #a8a29b;
-  --color-link: #fdb07c;
+  --color-fg-2: #dfddea;
+  --color-fg-3: #bcb9ca;
+  --color-link: #cfb5ff;
   --color-hover: rgb(255 255 255 / 0.04);
   --color-press: rgb(255 255 255 / 0.08);
-  --color-ghost: rgb(250 126 38 / 0.12);
-  --color-ghost-hover: rgb(250 126 38 / 0.2);
-  --color-ghost-active: rgb(250 126 38 / 0.28);
+  --color-ghost: rgb(113 50 239 / 0.18);
+  --color-ghost-hover: rgb(113 50 239 / 0.26);
+  --color-ghost-active: rgb(113 50 239 / 0.34);
 
-  --color-success: #2fa36b;
+  --color-success: #51cc91;
   --color-warning: #e0a21b;
-  --color-danger: #e23d4f;
-  --color-danger-hover: #c92438;
-  --color-danger-active: #b01e30;
-  --color-info: #4d8df6;
+  --color-danger: #ff7586;
+  --color-danger-fill: #c92438;
+  --color-danger-hover: #b01e30;
+  --color-danger-active: #981627;
+  --color-info: #7faeff;
   --color-success-container: #0f2a1e;
   --color-warning-container: #2e2306;
   --color-danger-container: #2e1114;
@@ -220,18 +227,18 @@
 }
 
 @utility bg-filament {
-  background-image: linear-gradient(90deg, rgba(250, 126, 38, 0), rgba(250, 126, 38, 0.55) 50%, rgba(250, 126, 38, 0));
+  background-image: linear-gradient(90deg, rgba(113, 50, 239, 0), rgba(113, 50, 239, 0.55) 50%, rgba(113, 50, 239, 0));
 }
 
 @utility bg-ignition {
-  background-image: linear-gradient(135deg, #f7ad31 0%, #fa7e26 48%, #fc4f1b 100%);
+  background-image: linear-gradient(135deg, #ecb1ff 0%, #7132ef 48%, #a659ff 100%);
 }
 
 @utility ring-focus {
   outline: none;
   box-shadow:
     0 0 0 2px var(--color-canvas),
-    0 0 0 4px var(--color-ember);
+    0 0 0 4px var(--color-ember-tint);
 }
 
 @layer base {
@@ -280,7 +287,7 @@
     outline: none;
     box-shadow:
       0 0 0 2px var(--color-canvas),
-      0 0 0 4px var(--color-ember);
+      0 0 0 4px var(--color-ember-tint);
   }
 
   ::selection {
@@ -294,12 +301,20 @@
 }
 
 @layer components {
-  .halo-checkbox:checked {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23111111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E");
+  .halo-checkbox:is(:checked, :indeterminate)::before {
+    content: "";
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--color-on-ember);
   }
 
-  .halo-checkbox:indeterminate {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23111111' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 8h8'/%3E%3C/svg%3E");
+  .halo-checkbox:checked::before {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E");
+  }
+
+  .halo-checkbox:indeterminate::before {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 8h8'/%3E%3C/svg%3E");
   }
 }
 

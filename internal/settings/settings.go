@@ -608,7 +608,7 @@ func validate(s store.Settings) error {
 	case utf8.RuneCountInString(s.SignInMessage) > 500:
 		return httpx.Invalid("The sign-in message is longer than 500 characters. Shorten it and save again.")
 	case slices.ContainsFunc(colours(&s.Theme), func(c *string) bool { return *c != "" && !hexColour.MatchString(*c) }):
-		return httpx.Invalid("Enter each colour as a six-digit hex value such as #fa7e26, or leave it empty to use Halo's.")
+		return httpx.Invalid("Enter each colour as a six-digit hex value such as #7132ef, or leave it empty to use Halo's.")
 	case len(s.CustomCSS) > maxCustomCSS:
 		return httpx.Invalid("The custom CSS is larger than 32 KB. Remove rules you don't need and save again.")
 	case strings.Contains(s.CustomCSS, "</"):

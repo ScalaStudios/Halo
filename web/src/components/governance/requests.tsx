@@ -44,7 +44,7 @@ export function PendingRequests({ requests, linkPeople = false }: { requests: Ac
           const verb = <span className="text-fg-3">{request.extends ? t.requests.verbExtend : t.requests.verbRequest}</span>;
           return (
             <li key={request.id} className="flex items-start gap-3 border-t border-border py-4 first:border-t-0 first:pt-0 last:pb-0">
-              <Avatar name={request.requester.name} size="md" />
+              <Avatar name={request.requester.name} src={request.requester.avatarUrl} size="md" />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <p className="text-body-sm text-fg">
                   {request.requestedBy ? (
@@ -225,7 +225,7 @@ const decidedColumns = (t: typeof governanceMessages.en, locale: Locale): Column
     meta: { label: t.requests.requester, hideable: false },
     cell: ({ row }) => (
       <Link href={`/admin/users/${row.original.requester.id}`} className="flex items-center gap-3 font-medium whitespace-nowrap text-fg hover:underline">
-        <Avatar name={row.original.requester.name} size="md" />
+        <Avatar name={row.original.requester.name} src={row.original.requester.avatarUrl} size="md" />
         <span className="truncate">{row.original.requester.name}</span>
       </Link>
     ),

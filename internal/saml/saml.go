@@ -672,17 +672,17 @@ var pages = template.Must(template.New("").Parse(`{{define "head"}}<!doctype htm
 <title>{{.}} · Halo</title>
 <style>
 :root{color-scheme:dark}
-body{margin:0;min-height:100vh;box-sizing:border-box;display:grid;place-items:center;padding:64px 20px;background:#111111;color:#a8a29b;font:15px/1.6 "Inter Variable",Inter,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{margin:0;min-height:100vh;box-sizing:border-box;display:grid;place-items:center;padding:64px 20px;background:#101015;color:#bcb9ca;font:15px/1.6 "Inter Variable",Inter,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 main,form{display:flex;flex-direction:column;align-items:center;gap:24px;max-width:448px;text-align:center}
 .logo{display:inline-flex;align-items:center;gap:12px;color:#ffffff;font:700 22px/1.26 "Archivo Variable",Archivo,"Helvetica Neue",Arial,sans-serif;letter-spacing:-0.01em}
 .logo svg{width:32px;height:32px}
 .copy{display:flex;flex-direction:column;gap:8px}
 h1{margin:0;color:#ffffff;font:700 30px/1.18 "Archivo Variable",Archivo,"Helvetica Neue",Arial,sans-serif;letter-spacing:-0.015em}
 p{margin:0}
-code{display:block;padding:8px 12px;border:1px solid #2a2724;border-radius:8px;background:#0c0b0a;color:#d3d0cc;font:12px/1.5 "JetBrains Mono",Menlo,Consolas,monospace;overflow-wrap:anywhere}
-a,button{display:inline-flex;align-items:center;height:40px;padding:0 24px;border:0;border-radius:8px;background:#fa7e26;color:#111111;font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer;transition:background-color 160ms cubic-bezier(0.2,0.8,0.2,1)}
-a:hover,button:hover{background:#ffa05a}
-a:focus-visible,button:focus-visible{outline:2px solid #fa7e26;outline-offset:2px}
+code{display:block;padding:8px 12px;border:1px solid #363543;border-radius:8px;background:#0b0b10;color:#dfddea;font:12px/1.5 "JetBrains Mono",Menlo,Consolas,monospace;overflow-wrap:anywhere}
+a,button{display:inline-flex;align-items:center;height:40px;padding:0 24px;border:0;border-radius:8px;background:#7132ef;color:#ffffff;font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer;transition:background-color 160ms cubic-bezier(0.2,0.8,0.2,1)}
+a:hover,button:hover{background:#824bf1}
+a:focus-visible,button:focus-visible{outline:2px solid #c29fff;outline-offset:2px}
 </style>
 </head>
 <body>

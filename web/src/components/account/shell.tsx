@@ -139,10 +139,10 @@ export function AccountShell({
                     aria-current={current ? "page" : undefined}
                     className={cn(
                       "relative flex h-10 items-center gap-3 rounded-md px-3 text-nav transition-colors duration-fast ease-brand",
-                      current ? "bg-press text-fg" : "text-fg-3 hover:bg-hover hover:text-fg",
+                      current ? "bg-ghost text-fg" : "text-fg-3 hover:bg-hover hover:text-fg",
                     )}
                   >
-                    {current ? <span aria-hidden="true" className="absolute top-2 bottom-2 -left-3 w-0.5 rounded-full bg-ember" /> : null}
+                    {current ? <span aria-hidden="true" className="absolute top-2 bottom-2 -left-3 w-0.5 rounded-full bg-ember-tint" /> : null}
                     <Icon aria-hidden="true" size={16} strokeWidth={1.75} className={current ? "text-ember" : undefined} />
                     {copy.nav[item.label]}
                     <LinkProgress />

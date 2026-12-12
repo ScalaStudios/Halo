@@ -163,6 +163,13 @@ func TestApprovalGrantsOnlyMissingMembershipsAndExpiryRemovesThem(t *testing.T) 
 	expect(t, e.call(requesterToken, "POST", "/api/v1/me/access-requests", map[string]any{"packageId": pkg.ID, "durationDays": 7}), 422)
 	expect(t, e.call(requesterToken, "POST", "/api/v1/me/access-requests", map[string]any{"packageId": pkg.ID, "durationDays": 8, "justification": "On-call week"}), 422)
 	req := e.request(requesterToken, map[string]any{"packageId": pkg.ID, "durationDays": 7, "justification": "On-call week"})
+	if req.Requester.AvatarURL != "" {
+		t.Fatal("unexpected requester photo")
+	}
+	uploaded := time.Now().Truncate(time.Second)
+	if err := e.st.SetImageUpdated(ctx, store.Avatars, requester.ID, &uploaded); err != nil {
+		t.Fatal(err)
+	}
 	expect(t, e.call(requesterToken, "POST", "/api/v1/me/access-requests", map[string]any{"packageId": pkg.ID, "durationDays": 7, "justification": "Again"}), 409)
 	if msgs := e.box.to("priya@example.com"); len(msgs) != 1 || !strings.Contains(msgs[0].Text, "On-call week") || !strings.Contains(msgs[0].Text, "http://localhost:3200/account/access") {
 		t.Fatalf("approver email: %+v", msgs)
@@ -171,6 +178,9 @@ func TestApprovalGrantsOnlyMissingMembershipsAndExpiryRemovesThem(t *testing.T) 
 	rec := e.call(approverToken, "POST", "/api/v1/access-requests/"+req.ID+"/approve", map[string]any{"note": "Covering the on-call week"})
 	expect(t, rec, 200)
 	approved := decode[store.AccessRequest](t, rec)
+	if approved.Requester.AvatarURL != store.Avatars.Path(requester.ID, uploaded) {
+		t.Fatalf("unexpected requester photo URL %q", approved.Requester.AvatarURL)
+	}
 	if approved.Status != "approved" || approved.ExpiresAt == nil || time.Until(*approved.ExpiresAt) < 6*24*time.Hour || approved.DecidedBy == nil || approved.DecidedBy.ID != approver.ID {
 		t.Fatalf("approved: %+v", approved)
 	}

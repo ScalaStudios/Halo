@@ -93,7 +93,7 @@ export function ThemeEditor({ org, saved, canEdit }: { org: OrganizationProfile;
                         autoComplete="off"
                         disabled={!canEdit}
                         value={theme[key]}
-                        placeholder={HALO_THEME[key]}
+                        placeholder={colours[key]}
                         onChange={(event) => setTheme((current) => ({ ...current, [key]: event.target.value }))}
                       />
                     </div>

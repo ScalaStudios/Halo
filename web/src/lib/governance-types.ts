@@ -34,7 +34,7 @@ export type RequestStatus = "pending" | "approved" | "denied" | "cancelled" | "e
 export type AccessRequest = {
   id: string;
   package: NamedRef;
-  requester: NamedRef;
+  requester: NamedRef & { avatarUrl?: string };
   requestedBy: NamedRef | null;
   extends: string | null;
   justification: string;

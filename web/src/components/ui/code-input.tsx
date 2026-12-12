@@ -53,8 +53,8 @@ export function CodeInput({
       slotColor="var(--color-sunken)"
       accentColor="var(--color-n800)"
       digitColor="var(--color-fg)"
-      inkColor="var(--color-ember)"
-      dangerColor="#E23D4F"
+      inkColor="var(--color-ember-tint)"
+      dangerColor="var(--color-danger)"
       className="font-mono"
     />
   );

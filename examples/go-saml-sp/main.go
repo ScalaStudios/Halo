@@ -19,7 +19,7 @@ import (
 var page = template.Must(template.New("page").Parse(`<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Example SAML app</title>
-<style>body{font:15px/1.6 system-ui,sans-serif;max-width:640px;margin:64px auto;padding:0 20px;background:#111;color:#fff}a{color:#fdb07c}pre{background:#0c0b0a;border:1px solid #2a2724;border-radius:8px;padding:16px;overflow:auto}</style></head>
+<style>body{font:15px/1.6 system-ui,sans-serif;max-width:640px;margin:64px auto;padding:0 20px;background:#101015;color:#fff}a{color:#cfb5ff}pre{background:#0b0b10;border:1px solid #363543;border-radius:8px;padding:16px;overflow:auto}</style></head>
 <body>
 <h1>Example SAML app</h1>
 <p>Signed in through Halo as <strong id="subject">{{.Subject}}</strong>.</p>

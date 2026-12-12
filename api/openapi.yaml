@@ -9483,6 +9483,7 @@ components:
         id: {type: string}
         name: {type: string}
         email: {type: string}
+        avatarUrl: {type: string}
     ReportPeriod:
       type: object
       required: [from, to, retentionDays, limitedByRetention]
