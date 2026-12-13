@@ -4,6 +4,19 @@ All notable changes to Halo are recorded in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and Halo follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.10.0
+
+### Added
+
+- Approvers can see the requester's directory photo in pending and past requests. The API includes an optional `requester.avatarUrl` when the requester has a photo.
+
+### Changed
+
+- The console, account portal, sign-in screens and SAML pages use Halo’s violet palette by default. Organizations keep their custom colors. Buttons and links adapt to light and dark backgrounds.
+- The iOS and Android apps show the pending count below the Approvals title. Hold to approve shows a checkmark at rest and progress while pressed. Android users can opt into device colors.
+
+[Compare v0.9.0 with v0.10.0](https://github.com/ScalaStudios/Halo/compare/v0.9.0...v0.10.0)
+
 ## 0.9.0
 
 ### Added
