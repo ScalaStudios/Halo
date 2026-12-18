@@ -1,7 +1,7 @@
 terraform {
   required_providers {
     halo = {
-      source = "scalastudios/halo"
+      source = "lunarlabsllc/halo"
     }
   }
 }

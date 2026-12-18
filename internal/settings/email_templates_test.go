@@ -44,7 +44,7 @@ func TestEmailTemplates(t *testing.T) {
 	}
 
 	preview := decode[map[string]string](t, e.expect(e.call(auditor, "POST", "/api/v1/email-templates/invite/preview", custom), 200))
-	if preview["subject"] != "Welcome to Fernway Systems" || preview["text"] != "Hello Ada, Grace Hopper invited you: https://halo.example.com/2f9c4e\n\nFernway Systems\nHalo by Scala Studios · https://github.com/ScalaStudios/Halo\n" {
+	if preview["subject"] != "Welcome to Fernway Systems" || preview["text"] != "Hello Ada, Grace Hopper invited you: https://halo.example.com/2f9c4e\n\nFernway Systems\nHalo by Lunar Labs · https://github.com/LunarLabsLLC/Halo\n" {
 		t.Fatalf("preview: %+v", preview)
 	}
 	for _, want := range []string{"Welcome to Fernway Systems", "Hello Ada, Grace Hopper invited you", `href="https://halo.example.com/2f9c4e"`, "/brand/email-invite.jpg"} {
@@ -102,7 +102,7 @@ func TestEmailFooterBranding(t *testing.T) {
 		}
 		preview := decode[map[string]string](t, e.expect(e.call(admin, "POST", "/api/v1/email-templates/invite/preview", custom), 200))
 		for _, part := range []string{"html", "text"} {
-			if strings.Contains(preview[part], "Halo by Scala Studios") != show || strings.Contains(preview[part], "https://github.com/ScalaStudios/Halo") != show {
+			if strings.Contains(preview[part], "Halo by Lunar Labs") != show || strings.Contains(preview[part], "https://github.com/LunarLabsLLC/Halo") != show {
 				t.Errorf("preview %s ignored showEmailBranding=%v", part, show)
 			}
 		}

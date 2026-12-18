@@ -39,7 +39,7 @@ export default async function RemoteAccessPage() {
             "docker run -d --name halo-outpost --restart unless-stopped \\",
             "  -v halo-outpost:/home/nonroot \\",
             "  --entrypoint /usr/local/bin/halo-outpost \\",
-            "  ghcr.io/scalastudios/halo-server \\",
+            "  ghcr.io/lunarlabsllc/halo-server \\",
             `  --server ${org.issuer} --token <enrollment token> --key-file /home/nonroot/halo-outpost.key`,
           ].join("\n"),
         }}

@@ -7,7 +7,7 @@ imagePullSecrets: []
 server:
   replicaCount: 1
   image:
-    repository: ghcr.io/scalastudios/halo-server
+    repository: ghcr.io/lunarlabsllc/halo-server
     tag: ""
     pullPolicy: IfNotPresent
   env: {}
@@ -35,7 +35,7 @@ server:
 web:
   replicaCount: 1
   image:
-    repository: ghcr.io/scalastudios/halo-web
+    repository: ghcr.io/lunarlabsllc/halo-web
     tag: ""
     pullPolicy: IfNotPresent
   resources:
