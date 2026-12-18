@@ -14,7 +14,7 @@
    ```hcl
    provider_installation {
      dev_overrides {
-       "scalastudios/halo" = "/home/you/.local/bin"
+       "lunarlabsllc/halo" = "/home/you/.local/bin"
      }
      direct {}
    }

@@ -69,7 +69,7 @@ func organizationName(cfg config.Config, s store.Settings) string {
 func branding(ctx context.Context, cfg config.Config, st *store.Store, s store.Settings) brand {
 	b := brand{Organization: organizationName(cfg, s), Contact: s.ContactEmail}
 	if s.ShowEmailBranding {
-		b.CreditURL = "https://github.com/ScalaStudios/Halo"
+		b.CreditURL = "https://github.com/LunarLabsLLC/Halo"
 	}
 	b.Accent = color(s.Theme.Accent, "#7132ef")
 	b.Background = color(s.Theme.Background, "#f5f5f7")
@@ -139,7 +139,7 @@ type emailView struct {
 func (v emailView) render(m Message) (Message, error) {
 	m.Text += "\n\n" + v.Brand.Organization + "\n"
 	if v.Brand.CreditURL != "" {
-		m.Text += "Halo by Scala Studios · " + v.Brand.CreditURL + "\n"
+		m.Text += "Halo by Lunar Labs · " + v.Brand.CreditURL + "\n"
 	}
 	var out strings.Builder
 	if err := emailTemplate.Execute(&out, v); err != nil {

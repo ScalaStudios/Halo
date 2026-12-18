@@ -46,7 +46,7 @@ export const es: typeof en = {
   emailFooter: {
     title: "Pie de los correos",
     description: "El enlace lleva al repositorio de Halo en GitHub. Si lo ocultas, tu dominio y tu dirección de contacto seguirán visibles.",
-    label: "Mostrar «Halo by Scala Studios» en los correos",
+    label: "Mostrar «Halo by Lunar Labs» en los correos",
     saved: "Pie de los correos guardado",
     readOnly: "Solo un administrador global puede cambiar el pie de los correos.",
   },

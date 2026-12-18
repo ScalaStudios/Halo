@@ -67,7 +67,7 @@ func alternatives(t *testing.T, msg *mail.Message) map[string]string {
 	return parts
 }
 
-const defaultFooter = "\n\nFernway Systems\nHalo by Scala Studios · https://github.com/ScalaStudios/Halo\n"
+const defaultFooter = "\n\nFernway Systems\nHalo by Lunar Labs · https://github.com/LunarLabsLLC/Halo\n"
 
 func TestOutboxDeliversOverSMTP(t *testing.T) {
 	server := mailtest.Start(t, 0)
@@ -235,7 +235,7 @@ func TestWeeklyDigestGoesToSecurityAdminsOncePerWeek(t *testing.T) {
 		}
 	}
 	for _, part := range parts {
-		if strings.Count(part, "Halo by Scala Studios") != 1 || strings.Count(part, "https://github.com/ScalaStudios/Halo") != 1 {
+		if strings.Count(part, "Halo by Lunar Labs") != 1 || strings.Count(part, "https://github.com/LunarLabsLLC/Halo") != 1 {
 			t.Fatal("weekly digest must include the credit once in each format")
 		}
 		if !strings.Contains(part, "Turn on bot protection") || strings.Contains(part, "Give every administrator a passkey") || strings.Contains(part, "Require approval to grant global administrator") {

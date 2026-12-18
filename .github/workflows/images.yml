@@ -31,7 +31,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/scalastudios/${{ matrix.name }}
+          images: ghcr.io/lunarlabsllc/${{ matrix.name }}
           tags: |
             type=ref,event=branch
             type=semver,pattern={{version}}

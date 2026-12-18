@@ -12,7 +12,7 @@ import (
 var version = "dev"
 
 func main() {
-	if err := providerserver.Serve(context.Background(), terraform.New(version), providerserver.ServeOpts{Address: "registry.terraform.io/scalastudios/halo"}); err != nil {
+	if err := providerserver.Serve(context.Background(), terraform.New(version), providerserver.ServeOpts{Address: "registry.terraform.io/lunarlabsllc/halo"}); err != nil {
 		log.Fatal(err)
 	}
 }

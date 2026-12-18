@@ -13,7 +13,7 @@ import { frameMessages } from "@/lib/i18n/console/frame";
 import type { FeatureId } from "@/lib/settings-types";
 import { BASE, findItem, navFor, navigation } from "./nav";
 
-const REPO = "https://github.com/ScalaStudios/Halo";
+const REPO = "https://github.com/LunarLabsLLC/Halo";
 const VERSION = process.env.NEXT_PUBLIC_HALO_VERSION || "dev";
 const COMMIT = process.env.NEXT_PUBLIC_HALO_COMMIT;
 

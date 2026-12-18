@@ -45,7 +45,7 @@ export const en = {
   emailFooter: {
     title: "Email footer",
     description: "The credit links to Halo on GitHub. Your domain and contact address stay visible when you hide it.",
-    label: "Show “Halo by Scala Studios” in emails",
+    label: "Show “Halo by Lunar Labs” in emails",
     saved: "Email footer saved",
     readOnly: "Only a global administrator can change the email footer.",
   },

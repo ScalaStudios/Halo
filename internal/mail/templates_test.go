@@ -150,7 +150,7 @@ func TestOutboxSendsCustomTemplate(t *testing.T) {
 	if text := parts["text/plain"]; text != "Bonjour Sam, Uma Patel\nBcc: eve@evil.example vous invite : https://auth.example.com/enroll?token=abc\n\nFernway Systems\n" {
 		t.Fatalf("body %q", text)
 	}
-	if html := parts["text/html"]; strings.Contains(html, "Scala Studios") || strings.Contains(html, "github.com") || !strings.Contains(html, "auth.example.com &middot;") || !strings.Contains(html, "mailto:help@example.com") {
+	if html := parts["text/html"]; strings.Contains(html, "Lunar Labs") || strings.Contains(html, "github.com") || !strings.Contains(html, "auth.example.com &middot;") || !strings.Contains(html, "mailto:help@example.com") {
 		t.Fatal("hiding the credit must preserve the domain and support link")
 	}
 	if !strings.Contains(got[1].Data, "Subject: Your Halo sign-in link") {
@@ -299,7 +299,7 @@ func TestEveryEmailRendersBrandedHTML(t *testing.T) {
 			}
 			msg := renderMessage(Message{Subject: subject, Text: body, kind: tpl.Kind}, b, locale, vars)
 			html := msg.HTML
-			if strings.Count(html, `href="https://github.com/ScalaStudios/Halo">Halo by Scala Studios</a>`) != 1 || !strings.HasSuffix(msg.Text, "Moss & Co.\nHalo by Scala Studios · https://github.com/ScalaStudios/Halo\n") {
+			if strings.Count(html, `href="https://github.com/LunarLabsLLC/Halo">Halo by Lunar Labs</a>`) != 1 || !strings.HasSuffix(msg.Text, "Moss & Co.\nHalo by Lunar Labs · https://github.com/LunarLabsLLC/Halo\n") {
 				t.Errorf("%s %s missing email footer credit", tpl.Kind, locale)
 			}
 			for _, want := range []string{`lang="` + locale + `"`, "Moss &amp; Co.", "mailto:help@example.com", "https://auth.example.com/api/v1/branding/logo?v=", "https://auth.example.com/brand/email-", "#112233", "#f1f4f7", "#fefefe", "#ddeeff"} {
@@ -341,7 +341,7 @@ func TestHTMLPreservesTextAndEscapesUntrustedValues(t *testing.T) {
 			t.Fatal(err)
 		}
 		html := latest(t, st).HTML
-		if !strings.Contains(html, ">123456<") || strings.Count(html, `href="`) != 1 || !strings.Contains(html, `href="https://github.com/ScalaStudios/Halo"`) {
+		if !strings.Contains(html, ">123456<") || strings.Count(html, `href="`) != 1 || !strings.Contains(html, `href="https://github.com/LunarLabsLLC/Halo"`) {
 			t.Errorf("unexpected link in code email for %q", link)
 		}
 	}

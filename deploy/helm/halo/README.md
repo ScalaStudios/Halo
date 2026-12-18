@@ -124,11 +124,11 @@ Change the image tags, or upgrade to a newer chart, then run `helm upgrade`. The
 | `trustedProxies` | `10.0.0.0/8,172.16.0.0/12,192.168.0.0/16` | `HALO_TRUSTED_PROXIES`. Narrow it to your pod CIDR. |
 | `imagePullSecrets` | `[]` | Pull secrets for every pod. |
 | `server.replicaCount` | `1` | Server replicas. Above 1, upgrades roll one pod at a time and a PodDisruptionBudget allows one pod down, and remote access sessions only start on the pod that holds the outpost's connection; see [Running several instances](../../../README.md#running-several-instances). |
-| `server.image.*` | `ghcr.io/scalastudios/halo-server`, chart `appVersion` | Server image. |
+| `server.image.*` | `ghcr.io/lunarlabsllc/halo-server`, chart `appVersion` | Server image. |
 | `server.env` | `{}` | Other non-secret server variables, such as `HALO_SMTP_HOST`, `HALO_SMTP_FROM` or `HALO_S3_ENDPOINT`. |
 | `server.resources`, `server.podSecurityContext`, `server.securityContext`, `server.nodeSelector`, `server.tolerations`, `server.affinity` | | Server pod settings. |
 | `web.replicaCount` | `1` | Web interface replicas. |
-| `web.image.*` | `ghcr.io/scalastudios/halo-web`, chart `appVersion` | Web image. |
+| `web.image.*` | `ghcr.io/lunarlabsllc/halo-web`, chart `appVersion` | Web image. |
 | `web.resources`, `web.podSecurityContext`, `web.securityContext`, `web.nodeSelector`, `web.tolerations`, `web.affinity` | | Web pod settings. |
 | `radius.enabled` | `false` | Run Halo's RADIUS server, `HALO_RADIUS_LISTEN`, on its own UDP container port and a separate `<release>-radius` Service. |
 | `radius.port` | `1812` | RADIUS port. The Service also forwards the next port, 1813 by default, to it for accounting. |

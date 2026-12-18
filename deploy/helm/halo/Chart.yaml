@@ -4,6 +4,6 @@ description: Halo identity server and web interface
 type: application
 version: 0.8.0
 appVersion: "0.10.0"
-home: https://halo.scala.gg
+home: https://halo.lunarlabs.dev
 sources:
-  - https://github.com/ScalaStudios/Halo
+  - https://github.com/LunarLabsLLC/Halo
